@@ -31,11 +31,11 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
     const isPortrait = aspectRatio === '4:5';
     const isLandscape = aspectRatio === '16:9';
 
-    const titleFontSize = isLandscape ? '52px' : isPortrait ? '48px' : '44px';
-    const codeSize = isLandscape ? '24px' : isPortrait ? '22px' : '20px';
-    const optionFontSize = isLandscape ? '32px' : isPortrait ? '30px' : '28px';
-    const logoPixelSize = isLandscape ? 96 : isPortrait ? 80 : 72;
-    const padding = isLandscape ? 'p-12' : isPortrait ? 'p-10' : 'p-8';
+    const titleFontSize = isLandscape ? '58px' : isPortrait ? '64px' : '56px';
+    const codeSize = isLandscape ? '28px' : isPortrait ? '28px' : '24px';
+    const optionFontSize = isLandscape ? '36px' : isPortrait ? '36px' : '32px';
+    const logoPixelSize = isLandscape ? 100 : isPortrait ? 120 : 100;
+    const padding = isLandscape ? 'p-10' : isPortrait ? 'p-8' : 'p-6';
 
     const customCodeStyle = {
       ...codeStyle,
@@ -132,47 +132,41 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
             </SyntaxHighlighter>
           </div>
 
-          <div className="flex-1 space-y-3">
-            {options.map((option) => (
-              <div
-                key={option.id}
-                className="flex items-baseline gap-2"
-              >
-                <span
-                  className="font-bold"
-                  style={{
-                    fontSize: optionFontSize,
-                    color: template.optionLetterColor,
-                    ...(template.neonGlow ? { 
-                      textShadow: `0 0 10px ${template.optionLetterColor}50` 
-                    } : {}),
-                  }}
+          <div className="flex flex-1 items-center justify-between gap-4">
+            <div className="flex flex-col gap-3">
+              {options.map((option) => (
+                <div
+                  key={option.id}
+                  className="flex items-baseline gap-2"
+                  style={{ lineHeight: 1.2 }}
                 >
-                  {option.letter}.
-                </span>
-                <span
-                  className="font-medium"
-                  style={{ 
-                    fontSize: optionFontSize,
-                    color: template.optionColor 
-                  }}
-                >
-                  {option.value || `Option ${option.letter}`}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-auto flex items-end justify-between pt-4">
-            {showHandle && handle ? (
-              <div style={{ color: template.handleColor }}>
-                <span className="text-base font-medium opacity-90">
-                  {handle}
-                </span>
-              </div>
-            ) : <div />}
+                  <span
+                    className="font-bold"
+                    style={{
+                      fontSize: optionFontSize,
+                      color: template.optionLetterColor,
+                      ...(template.neonGlow ? { 
+                        textShadow: `0 0 10px ${template.optionLetterColor}50` 
+                      } : {}),
+                    }}
+                  >
+                    {option.letter}.
+                  </span>
+                  <span
+                    className="font-medium"
+                    style={{ 
+                      fontSize: optionFontSize,
+                      color: template.optionColor 
+                    }}
+                  >
+                    {option.value || `Option ${option.letter}`}
+                  </span>
+                </div>
+              ))}
+            </div>
             
             <div 
+              className="flex-shrink-0"
               style={{ 
                 width: `${logoPixelSize}px`, 
                 height: `${logoPixelSize}px` 
@@ -186,6 +180,16 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
                 style={{ width: '100%', height: '100%' }}
               />
             </div>
+          </div>
+
+          <div className="mt-auto pt-4">
+            {showHandle && handle ? (
+              <div style={{ color: template.handleColor }}>
+                <span className="text-lg font-medium opacity-90">
+                  {handle}
+                </span>
+              </div>
+            ) : null}
           </div>
         </div>
       </div>
