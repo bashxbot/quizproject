@@ -32,7 +32,7 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
     const isLandscape = aspectRatio === '16:9';
 
     const titleFontSize = isLandscape ? '58px' : isPortrait ? '64px' : '56px';
-    const codeSize = isLandscape ? '28px' : isPortrait ? '28px' : '24px';
+    const codeSize = isLandscape ? '30px' : isPortrait ? '32px' : '28px';
     const optionFontSize = isLandscape ? '36px' : isPortrait ? '36px' : '32px';
     const logoPixelSize = isLandscape ? 100 : isPortrait ? 120 : 100;
     const padding = isLandscape ? 'p-10' : isPortrait ? 'p-8' : 'p-6';
@@ -132,7 +132,7 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
             </SyntaxHighlighter>
           </div>
 
-          <div className="flex flex-1 items-center justify-between gap-4">
+          <div className="flex items-center justify-between gap-4">
             <div className="flex flex-col gap-3">
               {options.map((option) => (
                 <div
