@@ -28,7 +28,7 @@ print(greet("World"))`,
   selectedLanguage: LANGUAGES[0],
   selectedTemplate: 'classic-dark',
   aspectRatio: '1:1',
-  zoomLevel: 100,
+  zoomLevel: -1,
   isDarkMode: true,
   isGenerating: false,
 };
@@ -114,7 +114,6 @@ export const useQuizStore = create<QuizState & QuizActions>()(
         showHandle: state.showHandle,
         aspectRatio: state.aspectRatio,
         isDarkMode: state.isDarkMode,
-        zoomLevel: state.zoomLevel,
       }),
     }
   )

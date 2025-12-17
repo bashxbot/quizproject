@@ -36,13 +36,13 @@ export function PreviewPanel({ previewRef }: PreviewPanelProps) {
     const calculateFitScale = () => {
       if (!containerRef.current) return;
       
-      const containerWidth = containerRef.current.clientWidth - 48;
-      const containerHeight = containerRef.current.clientHeight - 48;
+      const containerWidth = containerRef.current.clientWidth - 32;
+      const containerHeight = containerRef.current.clientHeight - 32;
       
       const scaleX = containerWidth / ratio.width;
       const scaleY = containerHeight / ratio.height;
       
-      setFitScale(Math.min(scaleX, scaleY, 1));
+      setFitScale(Math.min(scaleX, scaleY));
     };
 
     calculateFitScale();
@@ -50,21 +50,27 @@ export function PreviewPanel({ previewRef }: PreviewPanelProps) {
     return () => window.removeEventListener('resize', calculateFitScale);
   }, [ratio.width, ratio.height]);
 
-  const actualScale = zoomLevel === -1 ? fitScale : (zoomLevel / 100) * fitScale;
+  const actualScale = zoomLevel === -1 ? fitScale : (zoomLevel / 100);
 
   const handleZoomIn = () => {
-    const currentIndex = ZOOM_LEVELS.indexOf(zoomLevel);
-    if (currentIndex < ZOOM_LEVELS.length - 1) {
-      setZoomLevel(ZOOM_LEVELS[currentIndex + 1]);
-    } else if (zoomLevel === -1) {
-      setZoomLevel(100);
+    if (zoomLevel === -1) {
+      setZoomLevel(ZOOM_LEVELS[ZOOM_LEVELS.indexOf(100) + 1] || 125);
+    } else {
+      const currentIndex = ZOOM_LEVELS.indexOf(zoomLevel);
+      if (currentIndex < ZOOM_LEVELS.length - 1) {
+        setZoomLevel(ZOOM_LEVELS[currentIndex + 1]);
+      }
     }
   };
 
   const handleZoomOut = () => {
-    const currentIndex = ZOOM_LEVELS.indexOf(zoomLevel);
-    if (currentIndex > 0) {
-      setZoomLevel(ZOOM_LEVELS[currentIndex - 1]);
+    if (zoomLevel === -1) {
+      setZoomLevel(ZOOM_LEVELS[ZOOM_LEVELS.indexOf(100) - 1] || 75);
+    } else {
+      const currentIndex = ZOOM_LEVELS.indexOf(zoomLevel);
+      if (currentIndex > 0) {
+        setZoomLevel(ZOOM_LEVELS[currentIndex - 1]);
+      }
     }
   };
 
@@ -120,7 +126,7 @@ export function PreviewPanel({ previewRef }: PreviewPanelProps) {
           >
             <ZoomOut className="h-4 w-4" />
           </Button>
-          <span className="min-w-[50px] text-center text-xs text-muted-foreground">
+          <span className="min-w-[50px] text-center text-xs text-muted-foreground" data-testid="text-zoom-level">
             {zoomLevel === -1 ? 'Fit' : `${zoomLevel}%`}
           </span>
           <Button
@@ -149,12 +155,12 @@ export function PreviewPanel({ previewRef }: PreviewPanelProps) {
 
       <div
         ref={containerRef}
-        className="flex flex-1 items-center justify-center overflow-auto bg-muted/30 p-6"
+        className="flex flex-1 items-center justify-center overflow-auto bg-muted/30 p-4"
         style={{
           backgroundImage: `
-            radial-gradient(circle at 1px 1px, hsl(var(--muted-foreground) / 0.15) 1px, transparent 0)
+            radial-gradient(circle at 1px 1px, hsl(var(--muted-foreground) / 0.1) 1px, transparent 0)
           `,
-          backgroundSize: '20px 20px',
+          backgroundSize: '16px 16px',
         }}
       >
         <motion.div

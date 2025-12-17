@@ -84,6 +84,6 @@ export const LANGUAGES: Language[] = [
 
 export const ASPECT_RATIOS: { value: AspectRatio; label: string; width: number; height: number }[] = [
   { value: '1:1', label: 'Square', width: 1080, height: 1080 },
-  { value: '4:5', label: 'Portrait', width: 1080, height: 1350 },
+  { value: '4:5', label: 'Portrait', width: 720, height: 1280 },
   { value: '16:9', label: 'Landscape', width: 1920, height: 1080 },
 ];

@@ -119,7 +119,7 @@ function ContentCard({ title, setTitle, code, setCode }: ContentCardProps) {
               <Code2 className="h-3.5 w-3.5 text-muted-foreground" />
               Code
             </Label>
-            <span className="text-xs text-muted-foreground">
+            <span className="text-xs text-muted-foreground" data-testid="text-code-stats">
               {lineCount} lines, {charCount} chars
             </span>
           </div>
