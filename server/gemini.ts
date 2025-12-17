@@ -63,8 +63,8 @@ const safeRateLimiter = {
   requestCount: 0,
   windowStart: Date.now(),
   
-  MIN_INTERVAL_MS: 5000,
-  MAX_REQUESTS_PER_MINUTE: 10,
+  MIN_INTERVAL_MS: 12000,
+  MAX_REQUESTS_PER_MINUTE: 5,
   
   canMakeRequest(): { allowed: boolean; waitTimeMs: number; reason?: string } {
     const now = Date.now();
@@ -105,7 +105,7 @@ const safeRateLimiter = {
 
 async function generateSingle(prompt: string): Promise<GeneratedQuiz> {
   const response = await ai.models.generateContent({
-    model: "gemini-2.0-flash",
+    model: "gemini-2.5-flash",
     contents: [{ role: "user", parts: [{ text: prompt }] }],
   });
 
