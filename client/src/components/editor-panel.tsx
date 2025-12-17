@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, X, Type, Code2, ListOrdered, Settings, Download, FileText, Trash2, Video } from 'lucide-react';
+import { Plus, X, Type, Code2, ListOrdered, Settings, Download, FileText, Trash2, Video, Send } from 'lucide-react';
+import { SiInstagram } from 'react-icons/si';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -19,9 +20,11 @@ interface EditorPanelProps {
   isExporting: boolean;
   onExportVideo: () => void;
   isExportingVideo: boolean;
+  onPostInstagram: () => void;
+  isPostingInstagram: boolean;
 }
 
-export function EditorPanel({ onExport, isExporting, onExportVideo, isExportingVideo }: EditorPanelProps) {
+export function EditorPanel({ onExport, isExporting, onExportVideo, isExportingVideo, onPostInstagram, isPostingInstagram }: EditorPanelProps) {
   const {
     title,
     setTitle,
@@ -80,6 +83,8 @@ export function EditorPanel({ onExport, isExporting, onExportVideo, isExportingV
         isExporting={isExporting}
         onExportVideo={onExportVideo}
         isExportingVideo={isExportingVideo}
+        onPostInstagram={onPostInstagram}
+        isPostingInstagram={isPostingInstagram}
       />
     </motion.div>
   );
@@ -287,6 +292,8 @@ interface ExportCardProps {
   isExporting: boolean;
   onExportVideo: () => void;
   isExportingVideo: boolean;
+  onPostInstagram: () => void;
+  isPostingInstagram: boolean;
 }
 
 function ExportCard({
@@ -298,6 +305,8 @@ function ExportCard({
   isExporting,
   onExportVideo,
   isExportingVideo,
+  onPostInstagram,
+  isPostingInstagram,
 }: ExportCardProps) {
   return (
     <Card className="border-border/50 bg-card/50 backdrop-blur-sm">
@@ -391,6 +400,31 @@ function ExportCard({
               <>
                 <Video className="h-4 w-4" />
                 Download Video
+              </>
+            )}
+          </Button>
+
+          <Button
+            onClick={onPostInstagram}
+            disabled={isExporting || isExportingVideo || isPostingInstagram}
+            variant="outline"
+            className="w-full gap-2 border-pink-500/50 text-pink-600 hover:bg-pink-500/10 hover:text-pink-500"
+            size="lg"
+            data-testid="button-post-instagram"
+          >
+            {isPostingInstagram ? (
+              <>
+                <motion.div
+                  className="h-4 w-4 rounded-full border-2 border-pink-500/30 border-t-pink-500"
+                  animate={{ rotate: 360 }}
+                  transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+                />
+                Posting to Instagram...
+              </>
+            ) : (
+              <>
+                <SiInstagram className="h-4 w-4" />
+                Post to Instagram
               </>
             )}
           </Button>

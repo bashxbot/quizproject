@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Sparkles, Loader2, RefreshCw, ChevronDown, ChevronUp } from 'lucide-react';
+import { Sparkles, Loader2, RefreshCw, ChevronDown, ChevronUp, Shuffle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
 import { useQuizStore } from '@/lib/store';
 import { LANGUAGES, type Language } from '@/lib/types';
@@ -42,12 +43,18 @@ export function AIGenerator() {
   const [topic, setTopic] = useState('');
   const [generatedQuiz, setGeneratedQuiz] = useState<GeneratedQuiz | null>(null);
   const [showExplanation, setShowExplanation] = useState(false);
+  const [useRandomLanguage, setUseRandomLanguage] = useState(true);
 
   const generateId = () => Math.random().toString(36).substring(2, 9);
   
-  const applyQuiz = (quiz: GeneratedQuiz) => {
+  const getRandomLanguage = () => {
+    const randomIndex = Math.floor(Math.random() * AI_SUPPORTED_LANGUAGES.length);
+    return AI_SUPPORTED_LANGUAGES[randomIndex];
+  };
+  
+  const applyQuiz = (quiz: GeneratedQuiz, language: Language) => {
     setCode(quiz.code);
-    setSelectedLanguage(selectedLang);
+    setSelectedLanguage(language);
     
     // Create new options array with exact number of options from quiz
     const newOptions = quiz.options.map((value, index) => ({
@@ -63,9 +70,15 @@ export function AIGenerator() {
     setIsGenerating(true);
     setShowExplanation(false);
     
+    // Pick random language if checkbox is checked
+    const languageToUse = useRandomLanguage ? getRandomLanguage() : selectedLang;
+    if (useRandomLanguage) {
+      setSelectedLang(languageToUse);
+    }
+    
     try {
       const response = await apiRequest('POST', '/api/generate-quiz', {
-        language: selectedLang.name,
+        language: languageToUse.name,
         difficulty,
         topic: topic.trim() || undefined,
         count: 1,
@@ -76,11 +89,11 @@ export function AIGenerator() {
       if (data.quizzes && data.quizzes.length > 0) {
         const quiz = data.quizzes[0];
         setGeneratedQuiz(quiz);
-        applyQuiz(quiz);
+        applyQuiz(quiz, languageToUse);
 
         toast({
           title: 'Quiz Generated',
-          description: `Question ready (Difficulty ${difficulty}/5)`,
+          description: `${languageToUse.name} question ready (Difficulty ${difficulty}/5)`,
         });
       }
     } catch (error) {
@@ -115,9 +128,15 @@ export function AIGenerator() {
     setIsGenerating(true);
     setShowExplanation(false);
     
+    // Pick random language if checkbox is checked
+    const languageToUse = useRandomLanguage ? getRandomLanguage() : selectedLang;
+    if (useRandomLanguage) {
+      setSelectedLang(languageToUse);
+    }
+    
     try {
       const response = await apiRequest('POST', '/api/generate-quiz', {
-        language: selectedLang.name,
+        language: languageToUse.name,
         difficulty,
         topic: topic.trim() || undefined,
         count: 1,
@@ -128,11 +147,11 @@ export function AIGenerator() {
       if (data.quizzes && data.quizzes.length > 0) {
         const quiz = data.quizzes[0];
         setGeneratedQuiz(quiz);
-        applyQuiz(quiz);
+        applyQuiz(quiz, languageToUse);
 
         toast({
           title: 'Question Regenerated',
-          description: 'New question ready',
+          description: `${languageToUse.name} question ready`,
         });
       }
     } catch (error) {
@@ -158,14 +177,31 @@ export function AIGenerator() {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
+        <div className="flex items-center gap-2 mb-2">
+          <Checkbox 
+            id="useRandomLanguage" 
+            checked={useRandomLanguage} 
+            onCheckedChange={(checked) => setUseRandomLanguage(checked === true)}
+            data-testid="checkbox-random-language"
+          />
+          <Label htmlFor="useRandomLanguage" className="text-sm flex items-center gap-1.5 cursor-pointer">
+            <Shuffle className="h-3.5 w-3.5 text-purple-500" />
+            Use random language
+          </Label>
+        </div>
+
         <div className="space-y-2">
           <Label className="text-sm">Language</Label>
           <Select 
             value={selectedLang.id} 
             onValueChange={(id) => {
               const lang = AI_SUPPORTED_LANGUAGES.find(l => l.id === id);
-              if (lang) setSelectedLang(lang);
+              if (lang) {
+                setSelectedLang(lang);
+                setUseRandomLanguage(false);
+              }
             }}
+            disabled={useRandomLanguage}
           >
             <SelectTrigger className="bg-background/50" data-testid="select-ai-language">
               <SelectValue placeholder="Select language" />

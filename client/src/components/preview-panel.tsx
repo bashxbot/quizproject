@@ -387,3 +387,112 @@ export function useExportVideo(previewRef: React.RefObject<HTMLDivElement>) {
 
   return { exportVideo, isExportingVideo };
 }
+
+export function usePostToInstagram(previewRef: React.RefObject<HTMLDivElement>) {
+  const { aspectRatio, selectedTemplate, selectedLanguage } = useQuizStore();
+  const [isPostingInstagram, setIsPostingInstagram] = useState(false);
+
+  const postToInstagram = useCallback(async () => {
+    if (!previewRef.current) return;
+
+    setIsPostingInstagram(true);
+    let offscreenContainer: HTMLDivElement | null = null;
+
+    try {
+      console.log('Starting Instagram post process...');
+      const ratio = ASPECT_RATIOS.find(r => r.value === aspectRatio) || ASPECT_RATIOS[0];
+      
+      await waitForFonts();
+      console.log('Fonts loaded... success');
+      
+      const iconBase64 = await preloadImageAsBase64(selectedLanguage.icon);
+      console.log('Icon preloaded... success');
+      
+      offscreenContainer = document.createElement('div');
+      offscreenContainer.style.cssText = `
+        position: fixed;
+        left: -99999px;
+        top: 0;
+        width: ${ratio.width}px;
+        height: ${ratio.height}px;
+        overflow: hidden;
+        z-index: -9999;
+      `;
+      document.body.appendChild(offscreenContainer);
+      
+      const clone = previewRef.current.cloneNode(true) as HTMLElement;
+      clone.style.transform = 'none';
+      clone.style.width = `${ratio.width}px`;
+      clone.style.height = `${ratio.height}px`;
+      offscreenContainer.appendChild(clone);
+      
+      const logoImg = clone.querySelector('img') as HTMLImageElement | null;
+      if (logoImg) {
+        logoImg.src = iconBase64;
+        await logoImg.decode().catch(() => {});
+      }
+      
+      await new Promise(resolve => setTimeout(resolve, 100));
+      console.log('Screenshot prepared... success');
+      
+      const dataUrl = await toPng(clone, {
+        width: ratio.width,
+        height: ratio.height,
+        pixelRatio: 2,
+        cacheBust: true,
+      });
+      console.log('Image captured... success');
+      
+      if (offscreenContainer && offscreenContainer.parentNode) {
+        offscreenContainer.parentNode.removeChild(offscreenContainer);
+        offscreenContainer = null;
+      }
+
+      // Convert to video
+      console.log('Converting to video...');
+      const videoResponse = await fetch('/api/convert-video', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imageData: dataUrl }),
+      });
+
+      if (!videoResponse.ok) {
+        throw new Error('Failed to convert video');
+      }
+
+      const { video } = await videoResponse.json();
+      console.log('Video created... success');
+
+      // Download video for user
+      const videoBlob = await fetch(video).then(r => r.blob());
+      const timestamp = new Date().toISOString().slice(0, 10);
+      saveAs(videoBlob, `instagram-reel-${selectedLanguage.id}-${timestamp}.mp4`);
+      console.log('Video downloaded... success');
+
+      // Generate caption
+      const langLower = selectedLanguage.name.toLowerCase();
+      const caption = `🧠 ${selectedLanguage.name} Output Quiz – Can You Guess the Result?\nComment your answer ✨️\n\n#${langLower} #programming #coding #${langLower}quiz #codechallenge #learn${langLower} #developer #logic #codingreels`;
+      
+      // Copy caption to clipboard
+      await navigator.clipboard.writeText(caption);
+      console.log('Caption copied to clipboard... success');
+      
+      return { 
+        success: true, 
+        caption,
+        message: 'Video downloaded and caption copied to clipboard! Open Instagram and post manually.'
+      };
+
+    } catch (error) {
+      console.error('Error preparing Instagram post:', error);
+      throw error;
+    } finally {
+      if (offscreenContainer && offscreenContainer.parentNode) {
+        offscreenContainer.parentNode.removeChild(offscreenContainer);
+      }
+      setIsPostingInstagram(false);
+    }
+  }, [previewRef, aspectRatio, selectedTemplate, selectedLanguage]);
+
+  return { postToInstagram, isPostingInstagram };
+}

@@ -3,8 +3,9 @@ import { motion } from 'framer-motion';
 import { Settings2, Eye } from 'lucide-react';
 import { Header } from '@/components/header';
 import { EditorPanel } from '@/components/editor-panel';
-import { PreviewPanel, useExportImage, useExportVideo } from '@/components/preview-panel';
+import { PreviewPanel, useExportImage, useExportVideo, usePostToInstagram } from '@/components/preview-panel';
 import { useQuizStore } from '@/lib/store';
+import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
 type MobileTab = 'edit' | 'preview';
@@ -13,8 +14,26 @@ export default function QuizGenerator() {
   const previewRef = useRef<HTMLDivElement>(null);
   const exportImage = useExportImage(previewRef);
   const { exportVideo, isExportingVideo } = useExportVideo(previewRef);
+  const { postToInstagram, isPostingInstagram } = usePostToInstagram(previewRef);
   const isExporting = useQuizStore((state) => state.isGenerating);
   const [mobileTab, setMobileTab] = useState<MobileTab>('edit');
+  const { toast } = useToast();
+
+  const handlePostInstagram = async () => {
+    try {
+      const result = await postToInstagram();
+      toast({
+        title: 'Ready for Instagram!',
+        description: result?.message || 'Video downloaded and caption copied to clipboard!',
+      });
+    } catch (error) {
+      toast({
+        title: 'Instagram Prep Failed',
+        description: error instanceof Error ? error.message : 'Failed to prepare Instagram post',
+        variant: 'destructive',
+      });
+    }
+  };
 
   return (
     <div className="flex min-h-screen flex-col bg-gradient-to-br from-background via-background to-accent/20">
@@ -27,6 +46,8 @@ export default function QuizGenerator() {
             isExporting={isExporting}
             onExportVideo={exportVideo}
             isExportingVideo={isExportingVideo}
+            onPostInstagram={handlePostInstagram}
+            isPostingInstagram={isPostingInstagram}
           />
         </div>
 
@@ -66,6 +87,8 @@ export default function QuizGenerator() {
                   isExporting={isExporting}
                   onExportVideo={exportVideo}
                   isExportingVideo={isExportingVideo}
+                  onPostInstagram={handlePostInstagram}
+                  isPostingInstagram={isPostingInstagram}
                 />
               </motion.div>
             ) : (
