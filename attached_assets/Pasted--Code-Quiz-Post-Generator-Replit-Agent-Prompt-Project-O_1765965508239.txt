@@ -1,0 +1,506 @@
+# Code Quiz Post Generator - Replit Agent Prompt
+
+## Project Overview
+Create a professional, modern web application for generating code quiz social media posts. This should be a sleek dashboard-style interface with real-time preview and export functionality, built with modern web technologies.
+
+---
+
+## Tech Stack
+
+**Frontend Framework:**
+- **React 18+** with Vite for fast development
+- **TypeScript** for type safety
+- **Tailwind CSS** for styling with custom configurations
+- **Framer Motion** for smooth animations and transitions
+- **Zustand** or **React Context** for state management
+
+**UI Component Libraries:**
+- **shadcn/ui** for pre-built, accessible components (buttons, dropdowns, cards, etc.)
+- **Radix UI** primitives for headless components
+- **Lucide React** for modern, consistent icons
+
+**Additional Libraries:**
+- **html2canvas** or **dom-to-image** for image export
+- **react-syntax-highlighter** or **Prism.js** for code syntax highlighting
+- **react-hot-toast** for notifications
+- **zustand** for lightweight state management
+- **clsx** and **tailwind-merge** for conditional classes
+
+**Assets:**
+- **DevIcon CDN** for programming language logos: `https://cdn.jsdelivr.net/gh/devicons/devicon/icons/[language]/[language]-original.svg`
+- **Google Fonts** for custom typography (Inter, JetBrains Mono for code)
+
+---
+
+## Core Functionality
+
+### Post Generator Features
+1. **Title Input** - Default: "WHAT IS THE OUTPUT?"
+2. **Code Editor** - Textarea with syntax highlighting, line numbers, monospace font
+3. **Dynamic Options System** - Add/remove options (A-Z) with smooth animations
+4. **Handle Input** - Optional, default: "@codingforgeai", with toggle to show/hide
+5. **Language Selector** - Grid of programming language cards with logos (Python, JavaScript, Java, C++, C#, Ruby, PHP, Swift, Go, Rust, Kotlin, TypeScript, C, R, Perl, Scala, Haskell, Dart)
+6. **Template Selector** - Dropdown with 10+ unique themes
+7. **Aspect Ratio Selector** - Toggle between Square (1:1), Portrait (4:5), Landscape (16:9)
+8. **Download Button** - Export preview as high-quality PNG with all assets rendered
+
+### Real-Time Features
+- Live preview updates as user types (debounced for performance)
+- Instant template switching
+- Instant aspect ratio changes
+- Auto-save to localStorage (preferences, last used settings)
+- Preview zoom controls (50%, 100%, 150%, fit to screen)
+
+---
+
+## UI/UX Design System
+
+### Layout Architecture
+
+**Dashboard Structure:**
+```
+┌─────────────────────────────────────────────────────────┐
+│  Header (Sticky)                                        │
+│  Logo | App Name              Theme Toggle | User Menu  │
+├──────────────┬──────────────────────────────────────────┤
+│              │                                          │
+│  Left Panel  │        Right Preview Area               │
+│  (Editor)    │                                          │
+│  30% width   │         70% width                        │
+│              │                                          │
+│  - Content   │  [Template] [Ratio] [Zoom]              │
+│  - Custom    │                                          │
+│  - Export    │     ┌─────────────────────┐             │
+│              │     │                     │             │
+│              │     │   Live Preview      │             │
+│              │     │                     │             │
+│              │     └─────────────────────┘             │
+│              │                                          │
+└──────────────┴──────────────────────────────────────────┘
+```
+
+**Responsive:**
+- Desktop: Side-by-side layout
+- Tablet: Side-by-side with narrower left panel
+- Mobile: Stacked layout with tabs (Edit/Preview)
+
+### Design Principles
+
+**Modern UI Elements:**
+- **Glassmorphism**: Frosted glass effect on cards and panels
+  - `backdrop-filter: blur(12px)`
+  - `background: rgba(255, 255, 255, 0.1)`
+  - Subtle borders with semi-transparent colors
+  
+- **Neon Accents**: Strategic use of vibrant colors
+  - CTAs: Neon cyan (#00d9ff), neon pink (#ff0080)
+  - Hover states: Glowing effects with box-shadow
+  - Active states: Pulsing animations
+
+- **Gradients Everywhere**:
+  - Background: Deep purple to violet
+  - Buttons: Multi-stop gradients with hover shifts
+  - Cards: Subtle gradient overlays
+
+- **Smooth Animations**:
+  - Page transitions: Fade + slide
+  - Card hover: Lift effect (translateY + shadow)
+  - Button clicks: Scale down feedback
+  - Options add/remove: Fade + height animation
+  - Template switch: Cross-fade transition
+
+**Color Palette:**
+```css
+Primary: #667eea → #764ba2 (purple gradient)
+Accent: #00d9ff (cyan), #ff0080 (pink)
+Background Dark: #0a0a0f, #1a1a2e
+Background Light: #f8f9fa, #ffffff
+Text Primary: #ffffff, #1a1a2e
+Text Secondary: #a0a0a0, #666666
+Glass: rgba(255,255,255,0.1)
+Border: rgba(255,255,255,0.2)
+```
+
+**Typography:**
+- Headings: Inter Bold (32px, 24px, 18px)
+- Body: Inter Regular (16px, 14px)
+- Code: JetBrains Mono (16px, monospace)
+
+**Spacing & Sizing:**
+- Base unit: 4px (use multiples: 8, 12, 16, 24, 32, 48, 64)
+- Border radius: 12px (cards), 8px (inputs), 6px (buttons)
+- Shadows: Multi-layer for depth
+
+---
+
+## Component Breakdown
+
+### 1. Header Component
+- Sticky navigation bar
+- App logo + name on left
+- Dark/light mode toggle
+- User avatar/menu on right (optional)
+- Glassmorphism effect
+
+### 2. Editor Panel (Left Sidebar)
+
+**Content Section Card:**
+- Title input with icon
+- Code textarea with syntax highlighting
+- Character/line counter
+- Clear button
+
+**Options Section Card:**
+- Dynamic list of option inputs
+- Add option button (+ icon, animated)
+- Remove buttons (× icon, red on hover)
+- Smooth height transitions
+- Maximum 26 options (A-Z)
+
+**Customization Section Card:**
+- Language selector grid (6 columns)
+- Each language card: Logo + name + hover effect
+- Active state: Colored border + scale
+- Handle input with toggle switch
+
+**Export Section Card:**
+- Template dropdown (searchable)
+- Aspect ratio toggle buttons (icon + label)
+- Large download button with gradient + icon
+- Copy to clipboard button (secondary)
+
+### 3. Preview Panel (Right Main Area)
+
+**Control Bar:**
+- Template selector dropdown (prominent)
+- Aspect ratio buttons (inline)
+- Zoom controls (+, -, fit)
+- Fullscreen toggle
+
+**Preview Canvas:**
+- Centered preview container
+- Scaled based on zoom level
+- Subtle border and shadow
+- Loading spinner during generation
+- Background pattern/grid
+
+**Preview Content:**
+- Dynamically rendered based on selected template
+- All styling applied in real-time
+- Language logo properly positioned
+- Handles all aspect ratios correctly
+
+---
+
+## Templates/Themes
+
+### Create 10 Professional Templates
+
+1. **Classic Dark**
+   - Background: Linear gradient (#0a1628 → #1a2332)
+   - Title: Gold/beige (#f4d19b)
+   - Code: Dark block with cyan border
+   - Options: Cyan (#8ab4f8)
+
+2. **Gradient Purple**
+   - Background: Linear gradient (#667eea → #764ba2)
+   - Glassmorphism code block
+   - White text throughout
+   - Frosted glass effects
+
+3. **Neon Cyberpunk**
+   - Background: Deep purple (#0f0c29 → #302b63)
+   - Title: Neon cyan (#0ff) with glow
+   - Code: Black with cyan border + shadow glow
+   - Options: Neon pink (#ff0080)
+
+4. **Minimal Light**
+   - Background: Light gradient (#f5f7fa → #c3cfe2)
+   - Title: Dark navy (#2c3e50)
+   - Code: White card with blue accent border
+   - Clean, professional look
+
+5. **Terminal Matrix**
+   - Background: Pure black (#0c0c0c)
+   - All text: Green (#00ff00)
+   - Code: Dark gray (#1a1a1a) with green border
+   - Monospace font throughout
+
+6. **Sunset Orange**
+   - Background: Linear gradient (#ff6b6b → #feca57)
+   - Title: White with shadow
+   - Code: Semi-transparent white
+   - Warm, inviting colors
+
+7. **Ocean Blue**
+   - Background: Linear gradient (#1e3c72 → #2a5298)
+   - Title: Aqua (#00d4ff)
+   - Code: Navy with aqua accent
+   - Professional, calm
+
+8. **Rose Gold**
+   - Background: Linear gradient (#f093fb → #f5576c)
+   - Title: White with gold shimmer
+   - Code: White glassmorphism
+   - Elegant, Instagram-worthy
+
+9. **Forest Green**
+   - Background: Linear gradient (#134e5e → #71b280)
+   - Title: Light green (#a8e6cf)
+   - Code: Dark green with accent
+   - Natural, calming
+
+10. **Monochrome**
+    - Background: Black/white gradient
+    - High contrast design
+    - Minimalist aesthetic
+    - Bold typography
+
+### Template Requirements
+Each template must have:
+- Unique color scheme and personality
+- Proper text contrast for readability
+- Custom code block styling
+- Appropriate shadow and border effects
+- Language logo integration (corner or header)
+- Responsive to aspect ratio changes
+
+---
+
+## Technical Implementation
+
+### State Management Structure
+```typescript
+interface AppState {
+  // Content
+  title: string;
+  code: string;
+  options: Array<{id: string, letter: string, value: string}>;
+  handle: string;
+  showHandle: boolean;
+  
+  // Customization
+  selectedLanguage: Language;
+  selectedTemplate: string;
+  aspectRatio: '1:1' | '4:5' | '16:9';
+  
+  // UI State
+  zoomLevel: number;
+  isDarkMode: boolean;
+  isGenerating: boolean;
+}
+```
+
+### Key Features Implementation
+
+**1. Real-Time Preview:**
+- Use `useEffect` with debounced state updates (300ms delay)
+- Separate preview component that re-renders on state change
+- Memoize expensive computations with `useMemo`
+
+**2. Image Export:**
+```typescript
+const exportImage = async () => {
+  const element = previewRef.current;
+  const canvas = await html2canvas(element, {
+    scale: 2, // Retina quality
+    backgroundColor: null,
+    useCORS: true, // For external logos
+    allowTaint: true
+  });
+  
+  // Convert to blob and download
+  canvas.toBlob((blob) => {
+    saveAs(blob, 'code-quiz.png');
+  });
+};
+```
+
+**3. LocalStorage Persistence:**
+```typescript
+// Auto-save preferences
+useEffect(() => {
+  localStorage.setItem('quiz-preferences', JSON.stringify({
+    template: selectedTemplate,
+    language: selectedLanguage,
+    handle: handle,
+    aspectRatio: aspectRatio
+  }));
+}, [selectedTemplate, selectedLanguage, handle, aspectRatio]);
+```
+
+**4. Syntax Highlighting:**
+```typescript
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
+
+<SyntaxHighlighter 
+  language={selectedLanguage.code}
+  style={vscDarkPlus}
+  showLineNumbers
+>
+  {code}
+</SyntaxHighlighter>
+```
+
+**5. Framer Motion Animations:**
+```typescript
+// Option card animation
+<motion.div
+  initial={{ opacity: 0, height: 0 }}
+  animate={{ opacity: 1, height: 'auto' }}
+  exit={{ opacity: 0, height: 0 }}
+  transition={{ duration: 0.2 }}
+>
+  {/* Option content */}
+</motion.div>
+```
+
+---
+
+## Additional Features (Nice to Have)
+
+### Priority Features:
+1. **Keyboard Shortcuts**
+   - Ctrl+S: Download image
+   - Ctrl+N: New post (reset form)
+   - Ctrl+Z: Undo
+   - Ctrl+Y: Redo
+
+2. **Copy to Clipboard**
+   - Copy generated image to clipboard
+   - Toast notification on success
+
+3. **Preset Examples**
+   - Dropdown with popular code quiz examples
+   - One-click load example
+
+4. **Export Options**
+   - PNG (default)
+   - JPG (with quality slider)
+   - WebP (smaller file size)
+   - PDF (for printing)
+
+5. **History/Drafts**
+   - Save multiple drafts
+   - Quick load from history
+   - Auto-save every 30 seconds
+
+### Advanced Features:
+- Custom font upload for code
+- Brand logo overlay option
+- Watermark toggle
+- Batch export (multiple templates at once)
+- Social media auto-resize presets
+- Share link generation with preview
+- Collaborative editing (optional)
+
+---
+
+## Performance Optimization
+
+1. **Lazy Loading**: Split code for routes and heavy components
+2. **Image Optimization**: Load language logos on demand
+3. **Debouncing**: Text inputs debounced at 300ms
+4. **Memoization**: Expensive preview calculations memoized
+5. **Virtual Scrolling**: If template list becomes long
+6. **Code Splitting**: Separate chunks for export functionality
+
+---
+
+## Accessibility
+
+- Semantic HTML elements
+- ARIA labels on all interactive elements
+- Keyboard navigation support
+- Focus indicators on all controls
+- Screen reader friendly
+- Color contrast ratio 4.5:1 minimum
+- Alt text for all images/logos
+
+---
+
+## Deployment & Testing
+
+**Build Process:**
+- Vite production build
+- Minification and tree shaking
+- Asset optimization
+- Environment variables for any API keys
+
+**Testing:**
+- Test all templates render correctly
+- Test image export with logos
+- Test responsive layouts
+- Test dark/light mode
+- Test localStorage persistence
+- Cross-browser testing (Chrome, Firefox, Safari, Edge)
+
+---
+
+## Priority Focus
+
+**CRITICAL REQUIREMENTS:**
+
+1. **Preview Quality**: The live preview must be pixel-perfect and match the downloaded image exactly
+2. **Performance**: Typing should feel instant, no lag in preview updates
+3. **Export Reliability**: Downloaded images must include all logos, fonts, and styling correctly at 2x resolution
+4. **UI Polish**: Every interaction should feel smooth and delightful with proper animations
+5. **Modern Aesthetic**: This should look like a premium SaaS tool that developers love to use
+
+**Design Goals:**
+- Make it feel like Canva meets VS Code
+- Every detail should be polished and intentional
+- User should say "wow" when they first see it
+- Should feel fast, responsive, and professional
+
+---
+
+## File Structure Suggestion
+
+```
+src/
+├── components/
+│   ├── Header.tsx
+│   ├── EditorPanel/
+│   │   ├── ContentSection.tsx
+│   │   ├── OptionsSection.tsx
+│   │   ├── CustomizationSection.tsx
+│   │   └── ExportSection.tsx
+│   ├── PreviewPanel/
+│   │   ├── PreviewCanvas.tsx
+│   │   ├── ControlBar.tsx
+│   │   └── templates/
+│   │       ├── ClassicDark.tsx
+│   │       ├── GradientPurple.tsx
+│   │       └── ... (other templates)
+│   └── ui/ (shadcn components)
+├── lib/
+│   ├── utils.ts
+│   ├── export.ts
+│   ├── storage.ts
+│   └── templates.ts
+├── store/
+│   └── useStore.ts (Zustand)
+├── types/
+│   └── index.ts
+├── styles/
+│   └── globals.css
+├── App.tsx
+└── main.tsx
+```
+
+---
+
+## Success Metrics
+
+The application is successful if:
+- ✅ Users can create a professional post in under 60 seconds
+- ✅ Preview updates feel instantaneous (< 100ms)
+- ✅ Downloaded images are high quality (2x retina)
+- ✅ All templates look polished and distinct
+- ✅ UI feels modern and delightful to use
+- ✅ Works perfectly on desktop and tablet
+- ✅ No bugs in image export with logos
+
+**Build this like it's a product people would pay for!**
