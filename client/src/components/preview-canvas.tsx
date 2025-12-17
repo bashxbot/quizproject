@@ -1,9 +1,12 @@
-import { forwardRef } from 'react';
-import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
-import { vscDarkPlus, vs } from 'react-syntax-highlighter/dist/esm/styles/prism';
-import { useQuizStore } from '@/lib/store';
-import { getTemplate } from '@/lib/templates';
-import { ASPECT_RATIOS } from '@/lib/types';
+import { forwardRef } from "react";
+import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
+import {
+  vscDarkPlus,
+  vs,
+} from "react-syntax-highlighter/dist/esm/styles/prism";
+import { useQuizStore } from "@/lib/store";
+import { getTemplate } from "@/lib/templates";
+import { ASPECT_RATIOS } from "@/lib/types";
 
 interface PreviewCanvasProps {
   scale?: number;
@@ -23,46 +26,51 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
     } = useQuizStore();
 
     const template = getTemplate(selectedTemplate);
-    const ratio = ASPECT_RATIOS.find(r => r.value === aspectRatio) || ASPECT_RATIOS[0];
+    const ratio =
+      ASPECT_RATIOS.find((r) => r.value === aspectRatio) || ASPECT_RATIOS[0];
 
-    const isLightTemplate = ['minimal-light'].includes(template.id);
+    const isLightTemplate = ["minimal-light"].includes(template.id);
     const codeStyle = isLightTemplate ? vs : vscDarkPlus;
 
-    const isPortrait = aspectRatio === '4:5';
-    const isLandscape = aspectRatio === '16:9';
+    const isPortrait = aspectRatio === "4:5";
+    const isLandscape = aspectRatio === "16:9";
 
-    const titleFontSize = isLandscape ? '58px' : isPortrait ? '64px' : '56px';
-    const codeSize = isLandscape ? '30px' : isPortrait ? '32px' : '28px';
-    const optionFontSize = isLandscape ? '36px' : isPortrait ? '36px' : '32px';
+    const titleFontSize = isLandscape ? "58px" : isPortrait ? "64px" : "56px";
+    const codeSize = isLandscape ? "30px" : isPortrait ? "32px" : "28px";
+    const optionFontSize = isLandscape ? "36px" : isPortrait ? "36px" : "32px";
     const logoPixelSize = isLandscape ? 100 : isPortrait ? 120 : 100;
-    const padding = isLandscape ? 'p-10' : isPortrait ? 'p-8' : 'p-6';
+    const padding = isLandscape ? "p-10" : isPortrait ? "p-8" : "p-6";
 
     const customCodeStyle = {
       ...codeStyle,
       'pre[class*="language-"]': {
         ...codeStyle['pre[class*="language-"]'],
-        background: 'transparent',
+        background: "transparent",
         margin: 0,
         padding: 0,
         fontSize: codeSize,
-        lineHeight: '1.6',
+        lineHeight: "1.6",
         fontFamily: '"JetBrains Mono", "Fira Code", monospace',
       },
       'code[class*="language-"]': {
         ...codeStyle['code[class*="language-"]'],
-        background: 'transparent',
+        background: "transparent",
         fontFamily: '"JetBrains Mono", "Fira Code", monospace',
       },
     };
 
-    const glassStyles = template.glassEffect ? {
-      backdropFilter: 'blur(12px)',
-      WebkitBackdropFilter: 'blur(12px)',
-    } : {};
+    const glassStyles = template.glassEffect
+      ? {
+          backdropFilter: "blur(12px)",
+          WebkitBackdropFilter: "blur(12px)",
+        }
+      : {};
 
-    const neonStyles = template.neonGlow ? {
-      textShadow: `0 0 20px ${template.titleColor}60, 0 0 40px ${template.titleColor}30`,
-    } : {};
+    const neonStyles = template.neonGlow
+      ? {
+          textShadow: `0 0 20px ${template.titleColor}60, 0 0 40px ${template.titleColor}30`,
+        }
+      : {};
 
     return (
       <div
@@ -73,28 +81,28 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
           height: ratio.height,
           background: template.background,
           transform: `scale(${scale})`,
-          transformOrigin: 'top left',
-          fontFamily: template.fontStyle === 'monospace' 
-            ? '"JetBrains Mono", monospace' 
-            : '"Inter", sans-serif',
+          transformOrigin: "top left",
+          fontFamily:
+            template.fontStyle === "monospace"
+              ? '"JetBrains Mono", monospace'
+              : '"Inter", sans-serif',
         }}
         data-testid="preview-canvas"
       >
         <div className={`absolute inset-0 flex flex-col ${padding}`}>
-          <div 
-            className="mb-8 text-center"
-            style={{ ...neonStyles }}
-          >
+          <div className="mb-8 text-center" style={{ ...neonStyles }}>
             <h2
               className="font-extrabold tracking-tight"
-              style={{ 
+              style={{
                 fontSize: titleFontSize,
                 lineHeight: 1.1,
                 color: template.titleColor,
-                textShadow: template.neonGlow ? `0 0 30px ${template.titleColor}50` : undefined,
+                textShadow: template.neonGlow
+                  ? `0 0 30px ${template.titleColor}50`
+                  : undefined,
               }}
             >
-              {title || 'WHAT IS THE OUTPUT?'}
+              {title || "WHAT IS THE OUTPUT?"}
             </h2>
           </div>
 
@@ -105,9 +113,11 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
               borderLeftColor: template.codeBorder,
               color: template.codeTextColor,
               ...glassStyles,
-              ...(template.neonGlow ? { 
-                boxShadow: `0 0 20px ${template.codeBorder}20` 
-              } : {}),
+              ...(template.neonGlow
+                ? {
+                    boxShadow: `0 0 20px ${template.codeBorder}20`,
+                  }
+                : {}),
             }}
           >
             <SyntaxHighlighter
@@ -116,23 +126,23 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
               showLineNumbers={false}
               wrapLines={true}
               customStyle={{
-                background: 'transparent',
+                background: "transparent",
                 margin: 0,
                 padding: 0,
-                overflow: 'visible',
+                overflow: "visible",
               }}
               codeTagProps={{
                 style: {
                   color: template.codeTextColor,
                   fontFamily: '"JetBrains Mono", "Fira Code", monospace',
-                }
+                },
               }}
             >
-              {code || '// Your code here'}
+              {code || "// Your code here"}
             </SyntaxHighlighter>
           </div>
 
-          <div className="flex items-end gap-12">
+          <div className="flex items-end gap-32">
             <div className="flex flex-col gap-3">
               {options.map((option) => (
                 <div
@@ -145,18 +155,20 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
                     style={{
                       fontSize: optionFontSize,
                       color: template.optionLetterColor,
-                      ...(template.neonGlow ? { 
-                        textShadow: `0 0 10px ${template.optionLetterColor}50` 
-                      } : {}),
+                      ...(template.neonGlow
+                        ? {
+                            textShadow: `0 0 10px ${template.optionLetterColor}50`,
+                          }
+                        : {}),
                     }}
                   >
                     {option.letter}.
                   </span>
                   <span
                     className="font-medium"
-                    style={{ 
+                    style={{
                       fontSize: optionFontSize,
-                      color: template.optionColor 
+                      color: template.optionColor,
                     }}
                   >
                     {option.value || `Option ${option.letter}`}
@@ -164,12 +176,12 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
                 </div>
               ))}
             </div>
-            
+
             <div className="flex flex-col items-center gap-2 flex-shrink-0">
-              <div 
-                style={{ 
-                  width: `${logoPixelSize}px`, 
-                  height: `${logoPixelSize}px` 
+              <div
+                style={{
+                  width: `${logoPixelSize}px`,
+                  height: `${logoPixelSize}px`,
                 }}
               >
                 <img
@@ -177,7 +189,7 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
                   alt={selectedLanguage.name}
                   className="h-full w-full object-contain drop-shadow-lg"
                   crossOrigin="anonymous"
-                  style={{ width: '100%', height: '100%' }}
+                  style={{ width: "100%", height: "100%" }}
                 />
               </div>
               {showHandle && handle ? (
@@ -192,7 +204,7 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
         </div>
       </div>
     );
-  }
+  },
 );
 
-PreviewCanvas.displayName = 'PreviewCanvas';
+PreviewCanvas.displayName = "PreviewCanvas";

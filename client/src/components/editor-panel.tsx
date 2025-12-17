@@ -11,6 +11,7 @@ import { useQuizStore } from '@/lib/store';
 import { TEMPLATES } from '@/lib/templates';
 import { ASPECT_RATIOS, type AspectRatio } from '@/lib/types';
 import { LanguageSelector } from './language-selector';
+import { AIGenerator } from './ai-generator';
 import { cn } from '@/lib/utils';
 
 interface EditorPanelProps {
@@ -45,6 +46,8 @@ export function EditorPanel({ onExport, isExporting }: EditorPanelProps) {
       animate={{ opacity: 1 }}
       transition={{ duration: 0.3 }}
     >
+      <AIGenerator />
+
       <ContentCard
         title={title}
         setTitle={setTitle}
