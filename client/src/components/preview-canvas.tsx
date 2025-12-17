@@ -132,7 +132,7 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
             </SyntaxHighlighter>
           </div>
 
-          <div className="flex items-end gap-6">
+          <div className="flex items-end gap-12">
             <div className="flex flex-col gap-3">
               {options.map((option) => (
                 <div
