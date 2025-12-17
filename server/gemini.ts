@@ -1,6 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
 
-// Blueprint: javascript_gemini - Gemini AI integration
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
 
 export interface GeneratedQuiz {
@@ -59,128 +58,97 @@ Rules:
 - Always return valid JSON that can be parsed directly`;
 }
 
-async function sleep(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-async function generateWithRetry(prompt: string, maxRetries = 3): Promise<GeneratedQuiz> {
-  let lastError: Error | null = null;
+const safeRateLimiter = {
+  lastRequestTime: 0,
+  requestCount: 0,
+  windowStart: Date.now(),
   
-  for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    try {
-      const response = await ai.models.generateContent({
-        model: "gemini-2.0-flash",
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-      });
-
-      const text = response.text;
-      if (!text) {
-        throw new Error("Empty response from AI");
-      }
-      
-      let jsonStr = text.trim();
-      
-      if (jsonStr.startsWith("```json")) {
-        jsonStr = jsonStr.slice(7);
-      }
-      if (jsonStr.startsWith("```")) {
-        jsonStr = jsonStr.slice(3);
-      }
-      if (jsonStr.endsWith("```")) {
-        jsonStr = jsonStr.slice(0, -3);
-      }
-      jsonStr = jsonStr.trim();
-
-      let parsed: GeneratedQuiz;
-      try {
-        parsed = JSON.parse(jsonStr) as GeneratedQuiz;
-      } catch (parseErr) {
-        throw new Error("Failed to parse AI response as JSON");
-      }
-
-      if (!parsed.code || !Array.isArray(parsed.options) || parsed.options.length !== 4) {
-        throw new Error("Invalid response format from AI");
-      }
-      if (typeof parsed.correctAnswer !== "number" || parsed.correctAnswer < 0 || parsed.correctAnswer > 3) {
-        throw new Error("Invalid correctAnswer in response");
-      }
-
-      return parsed;
-    } catch (error: any) {
-      const statusCode = error?.status || error?.statusCode;
-      const errorMessage = error?.message || String(error);
-      
-      console.error(`Attempt ${attempt}/${maxRetries} failed:`, errorMessage);
-      
-      // Check for quota exhaustion - don't retry if quota is exhausted
-      const isQuotaError = statusCode === 429 || 
-        errorMessage.includes('RESOURCE_EXHAUSTED') ||
-        errorMessage.includes('quota') ||
-        errorMessage.includes('exceeded');
-      
-      if (isQuotaError) {
-        throw new Error("API quota exceeded. Please check your Gemini API key billing and quota limits, or try again later.");
-      }
-      
-      lastError = error instanceof Error ? error : new Error(String(error));
-      
-      const isServiceError = statusCode === 503 || 
-        errorMessage.includes('503') || errorMessage.includes('overloaded') ||
-        errorMessage.includes('unavailable');
-      
-      if (attempt < maxRetries) {
-        const baseDelay = isServiceError ? 2000 : 500;
-        const delay = Math.pow(2, attempt) * baseDelay;
-        console.log(`Waiting ${delay}ms before retry...`);
-        await sleep(delay);
-      }
-    }
-  }
+  MIN_INTERVAL_MS: 5000,
+  MAX_REQUESTS_PER_MINUTE: 10,
   
-  throw lastError || new Error("Failed to generate quiz after retries");
-}
-
-const rateLimiter = {
-  tokens: 10,
-  maxTokens: 10,
-  lastRefill: Date.now(),
-  refillRate: 60000,
-  
-  canProceed(): boolean {
-    this.refill();
-    return this.tokens > 0;
-  },
-  
-  consume(): boolean {
-    this.refill();
-    if (this.tokens > 0) {
-      this.tokens--;
-      return true;
-    }
-    return false;
-  },
-  
-  refill(): void {
+  canMakeRequest(): { allowed: boolean; waitTimeMs: number; reason?: string } {
     const now = Date.now();
-    const elapsed = now - this.lastRefill;
-    if (elapsed >= this.refillRate) {
-      const refills = Math.floor(elapsed / this.refillRate);
-      this.tokens = Math.min(this.maxTokens, this.tokens + refills * this.maxTokens);
-      this.lastRefill = now;
+    
+    if (now - this.windowStart >= 60000) {
+      this.requestCount = 0;
+      this.windowStart = now;
     }
+    
+    if (this.requestCount >= this.MAX_REQUESTS_PER_MINUTE) {
+      const waitTime = 60000 - (now - this.windowStart);
+      return { 
+        allowed: false, 
+        waitTimeMs: waitTime,
+        reason: `Rate limit: max ${this.MAX_REQUESTS_PER_MINUTE} requests per minute`
+      };
+    }
+    
+    const timeSinceLastRequest = now - this.lastRequestTime;
+    if (timeSinceLastRequest < this.MIN_INTERVAL_MS) {
+      const waitTime = this.MIN_INTERVAL_MS - timeSinceLastRequest;
+      return { 
+        allowed: false, 
+        waitTimeMs: waitTime,
+        reason: `Please wait ${Math.ceil(waitTime / 1000)} seconds between requests`
+      };
+    }
+    
+    return { allowed: true, waitTimeMs: 0 };
   },
   
-  getWaitTime(): number {
-    this.refill();
-    if (this.tokens > 0) return 0;
-    return this.refillRate - (Date.now() - this.lastRefill);
+  recordRequest(): void {
+    this.lastRequestTime = Date.now();
+    this.requestCount++;
+    console.log(`API request recorded. Count this minute: ${this.requestCount}/${this.MAX_REQUESTS_PER_MINUTE}`);
   }
 };
 
+async function generateSingle(prompt: string): Promise<GeneratedQuiz> {
+  const response = await ai.models.generateContent({
+    model: "gemini-2.0-flash",
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+  });
+
+  const text = response.text;
+  if (!text) {
+    throw new Error("Empty response from AI");
+  }
+  
+  let jsonStr = text.trim();
+  
+  if (jsonStr.startsWith("```json")) {
+    jsonStr = jsonStr.slice(7);
+  }
+  if (jsonStr.startsWith("```")) {
+    jsonStr = jsonStr.slice(3);
+  }
+  if (jsonStr.endsWith("```")) {
+    jsonStr = jsonStr.slice(0, -3);
+  }
+  jsonStr = jsonStr.trim();
+
+  let parsed: GeneratedQuiz;
+  try {
+    parsed = JSON.parse(jsonStr) as GeneratedQuiz;
+  } catch (parseErr) {
+    throw new Error("Failed to parse AI response as JSON");
+  }
+
+  if (!parsed.code || !Array.isArray(parsed.options) || parsed.options.length !== 4) {
+    throw new Error("Invalid response format from AI");
+  }
+  if (typeof parsed.correctAnswer !== "number" || parsed.correctAnswer < 0 || parsed.correctAnswer > 3) {
+    throw new Error("Invalid correctAnswer in response");
+  }
+
+  return parsed;
+}
+
 export function checkRateLimit(): { allowed: boolean; waitTime: number } {
+  const result = safeRateLimiter.canMakeRequest();
   return {
-    allowed: rateLimiter.canProceed(),
-    waitTime: rateLimiter.getWaitTime()
+    allowed: result.allowed,
+    waitTime: result.waitTimeMs
   };
 }
 
@@ -189,30 +157,54 @@ export async function generateQuiz(params: GenerateQuizParams): Promise<Generate
     throw new Error("GEMINI_API_KEY is not configured");
   }
 
-  if (!rateLimiter.consume()) {
-    const waitTime = Math.ceil(rateLimiter.getWaitTime() / 1000);
-    throw new Error(`Rate limit exceeded. Please wait ${waitTime} seconds.`);
+  const rateCheck = safeRateLimiter.canMakeRequest();
+  if (!rateCheck.allowed) {
+    const waitSeconds = Math.ceil(rateCheck.waitTimeMs / 1000);
+    throw new Error(rateCheck.reason || `Please wait ${waitSeconds} seconds before trying again.`);
   }
 
+  safeRateLimiter.recordRequest();
+
   const prompt = buildPrompt(params);
-  return generateWithRetry(prompt);
+  
+  try {
+    return await generateSingle(prompt);
+  } catch (error: any) {
+    const statusCode = error?.status || error?.statusCode;
+    const errorMessage = error?.message || String(error);
+    
+    console.error("Gemini API error:", statusCode, errorMessage);
+    
+    if (statusCode === 429 || errorMessage.includes('RESOURCE_EXHAUSTED') || 
+        errorMessage.includes('quota') || errorMessage.includes('exceeded')) {
+      throw new Error("API quota exceeded. Please try again later or check your API key limits.");
+    }
+    
+    if (statusCode === 503 || errorMessage.includes('overloaded') || errorMessage.includes('unavailable')) {
+      throw new Error("AI service temporarily unavailable. Please try again in a moment.");
+    }
+    
+    throw error;
+  }
 }
 
 export async function generateMultipleQuizzes(
   params: GenerateQuizParams,
   count: number
 ): Promise<GeneratedQuiz[]> {
+  if (count > 5) {
+    throw new Error("Maximum 5 quizzes can be generated at once");
+  }
+  
   const quizzes: GeneratedQuiz[] = [];
   
   for (let i = 0; i < count; i++) {
-    if (!rateLimiter.consume()) {
-      const waitTime = Math.ceil(rateLimiter.getWaitTime() / 1000);
-      throw new Error(`Rate limit exceeded after ${i} quizzes. Please wait ${waitTime} seconds.`);
-    }
-    
-    const prompt = buildPrompt(params);
-    const quiz = await generateWithRetry(prompt);
+    const quiz = await generateQuiz(params);
     quizzes.push(quiz);
+    
+    if (i < count - 1) {
+      await new Promise(resolve => setTimeout(resolve, 5000));
+    }
   }
   
   return quizzes;
