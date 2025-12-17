@@ -73,6 +73,8 @@ export const useQuizStore = create<QuizState & QuizActions>()(
         });
       },
 
+      setOptions: (options) => set({ options }),
+
       setHandle: (handle) => set({ handle }),
 
       setShowHandle: (showHandle) => set({ showHandle }),

@@ -47,7 +47,9 @@ Return ONLY valid JSON in this exact format (no markdown, no code blocks, just r
 Rules:
 - Code must be syntactically correct and runnable
 - Code should clearly produce output (print/console.log/System.out.println/cout)
-- Keep code between 3-15 lines depending on complexity
+- Keep code between 3-12 lines maximum - shorter is better
+- IMPORTANT: Each option text MUST be 30 characters or less
+- IMPORTANT: The total code should be under 400 characters to fit the display
 - Include realistic but incorrect options that test understanding
 - The correctAnswer is the 0-based index of the correct option
 - Match the difficulty level appropriately

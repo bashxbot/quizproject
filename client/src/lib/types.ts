@@ -50,6 +50,7 @@ export interface QuizActions {
   addOption: () => void;
   removeOption: (id: string) => void;
   updateOption: (id: string, value: string) => void;
+  setOptions: (options: Option[]) => void;
   setHandle: (handle: string) => void;
   setShowHandle: (show: boolean) => void;
   setSelectedLanguage: (language: Language) => void;

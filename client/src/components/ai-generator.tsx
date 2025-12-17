@@ -34,7 +34,7 @@ const AI_SUPPORTED_LANGUAGES = LANGUAGES.filter(lang =>
 
 export function AIGenerator() {
   const { toast } = useToast();
-  const { setCode, updateOption, setSelectedLanguage, options } = useQuizStore();
+  const { setCode, setOptions, setSelectedLanguage } = useQuizStore();
   
   const [isGenerating, setIsGenerating] = useState(false);
   const [selectedLang, setSelectedLang] = useState<Language>(AI_SUPPORTED_LANGUAGES[0]);
@@ -43,15 +43,20 @@ export function AIGenerator() {
   const [generatedQuiz, setGeneratedQuiz] = useState<GeneratedQuiz | null>(null);
   const [showExplanation, setShowExplanation] = useState(false);
 
+  const generateId = () => Math.random().toString(36).substring(2, 9);
+  
   const applyQuiz = (quiz: GeneratedQuiz) => {
     setCode(quiz.code);
     setSelectedLanguage(selectedLang);
     
-    quiz.options.forEach((optValue, index) => {
-      if (options[index]) {
-        updateOption(options[index].id, optValue);
-      }
-    });
+    // Create new options array with exact number of options from quiz
+    const newOptions = quiz.options.map((value, index) => ({
+      id: generateId(),
+      letter: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[index],
+      value,
+    }));
+    
+    setOptions(newOptions);
   };
 
   const handleGenerate = async () => {

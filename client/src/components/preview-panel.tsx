@@ -230,7 +230,7 @@ export function useExportImage(previewRef: React.RefObject<HTMLDivElement>) {
 }
 
 export function useExportVideo(previewRef: React.RefObject<HTMLDivElement>) {
-  const { aspectRatio, selectedTemplate } = useQuizStore();
+  const { aspectRatio, selectedTemplate, options } = useQuizStore();
   const [isExportingVideo, setIsExportingVideo] = useState(false);
 
   const exportVideo = useCallback(async () => {
@@ -241,6 +241,10 @@ export function useExportVideo(previewRef: React.RefObject<HTMLDivElement>) {
     try {
       const ratio = ASPECT_RATIOS.find(r => r.value === aspectRatio) || ASPECT_RATIOS[0];
       
+      // Get background color before cloning
+      const bgColor = getComputedStyle(previewRef.current).backgroundColor || '#1a1a2e';
+      
+      // Capture the full preview
       const clonedElement = previewRef.current.cloneNode(true) as HTMLElement;
       clonedElement.style.transform = 'none';
       clonedElement.style.width = `${ratio.width}px`;
@@ -271,10 +275,9 @@ export function useExportVideo(previewRef: React.RefObject<HTMLDivElement>) {
         throw new Error('Could not get canvas context');
       }
 
-      ctx.drawImage(sourceCanvas, 0, 0);
-
       const stream = videoCanvas.captureStream(30);
       
+      // Use WebM format (browser-supported)
       let mimeType = 'video/webm;codecs=vp9';
       if (!MediaRecorder.isTypeSupported(mimeType)) {
         mimeType = 'video/webm;codecs=vp8';
@@ -285,10 +288,11 @@ export function useExportVideo(previewRef: React.RefObject<HTMLDivElement>) {
 
       const mediaRecorder = new MediaRecorder(stream, {
         mimeType,
-        videoBitsPerSecond: 5000000,
+        videoBitsPerSecond: 8000000,
       });
 
       const chunks: Blob[] = [];
+      const optionCount = options.length;
       
       await new Promise<void>((resolve, reject) => {
         mediaRecorder.ondataavailable = (e) => {
@@ -314,18 +318,91 @@ export function useExportVideo(previewRef: React.RefObject<HTMLDivElement>) {
 
         mediaRecorder.start(100);
 
-        const duration = 5000;
+        // Animation timing
+        const TITLE_DURATION = 800;
+        const CODE_DURATION = 1200;
+        const OPTION_DURATION = 400;
+        const HOLD_DURATION = 2000;
+        
+        const totalDuration = TITLE_DURATION + CODE_DURATION + (optionCount * OPTION_DURATION) + HOLD_DURATION;
         const startTime = performance.now();
+
+        // Easing function
+        const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
+
+        // Layout percentages (approximate based on typical quiz layout)
+        const width = videoCanvas.width;
+        const height = videoCanvas.height;
+        const titleEndY = height * 0.12;
+        const codeEndY = height * 0.50;
+        const optionsStartY = codeEndY;
+        const optionHeight = (height - optionsStartY - height * 0.08) / optionCount;
 
         const animate = () => {
           const elapsed = performance.now() - startTime;
           
+          // Clear and draw background
+          ctx.fillStyle = bgColor;
+          ctx.fillRect(0, 0, width, height);
+          
+          // Calculate progress for each section
+          const titleProgress = Math.min(1, elapsed / TITLE_DURATION);
+          const codeProgress = elapsed > TITLE_DURATION 
+            ? Math.min(1, (elapsed - TITLE_DURATION) / CODE_DURATION) 
+            : 0;
+          const optionsStartTime = TITLE_DURATION + CODE_DURATION;
+          
+          // Draw full source image
+          ctx.globalAlpha = 1;
           ctx.drawImage(sourceCanvas, 0, 0);
           
-          if (elapsed < duration) {
+          // Cover unrevealed sections with background
+          ctx.fillStyle = bgColor;
+          
+          // Hide title if not yet revealed (fade effect via partial cover)
+          if (titleProgress < 1) {
+            ctx.globalAlpha = 1 - easeOutCubic(titleProgress);
+            ctx.fillRect(0, 0, width, titleEndY);
+          }
+          
+          // Hide code section if not yet revealed
+          if (codeProgress < 1) {
+            ctx.globalAlpha = 1 - easeOutCubic(codeProgress);
+            ctx.fillRect(0, titleEndY, width, codeEndY - titleEndY);
+          }
+          
+          // Hide options that haven't been revealed yet
+          for (let i = 0; i < optionCount; i++) {
+            const optionStartTime = optionsStartTime + (i * OPTION_DURATION);
+            const optionProgress = elapsed > optionStartTime 
+              ? Math.min(1, (elapsed - optionStartTime) / OPTION_DURATION) 
+              : 0;
+            
+            if (optionProgress < 1) {
+              ctx.globalAlpha = 1 - easeOutCubic(optionProgress);
+              const y = optionsStartY + (i * optionHeight);
+              ctx.fillRect(0, y, width, optionHeight);
+            }
+          }
+          
+          // Hide remaining content (handle area) until all options shown
+          const allOptionsEnd = optionsStartTime + (optionCount * OPTION_DURATION);
+          if (elapsed < allOptionsEnd) {
+            ctx.globalAlpha = 1;
+            const handleY = optionsStartY + (optionCount * optionHeight);
+            ctx.fillRect(0, handleY, width, height - handleY);
+          }
+          
+          ctx.globalAlpha = 1;
+          
+          if (elapsed < totalDuration) {
             requestAnimationFrame(animate);
           } else {
-            mediaRecorder.stop();
+            // Final frame - show complete image
+            ctx.drawImage(sourceCanvas, 0, 0);
+            setTimeout(() => {
+              mediaRecorder.stop();
+            }, 100);
           }
         };
 
@@ -337,7 +414,7 @@ export function useExportVideo(previewRef: React.RefObject<HTMLDivElement>) {
     } finally {
       setIsExportingVideo(false);
     }
-  }, [previewRef, aspectRatio, selectedTemplate]);
+  }, [previewRef, aspectRatio, selectedTemplate, options]);
 
   return { exportVideo, isExportingVideo };
 }

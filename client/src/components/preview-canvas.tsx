@@ -38,7 +38,7 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
     const titleFontSize = isLandscape ? "58px" : isPortrait ? "64px" : "56px";
     const codeSize = isLandscape ? "30px" : isPortrait ? "32px" : "28px";
     const optionFontSize = isLandscape ? "36px" : isPortrait ? "36px" : "32px";
-    const logoPixelSize = isLandscape ? 100 : isPortrait ? 120 : 100;
+    const logoPixelSize = isLandscape ? 300 : isPortrait ? 350 : 300;
     const padding = isLandscape ? "p-10" : isPortrait ? "p-8" : "p-6";
 
     const customCodeStyle = {
@@ -89,6 +89,30 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
         }}
         data-testid="preview-canvas"
       >
+          {/* Background language logo - translucent */}
+        <div
+          className="absolute pointer-events-none"
+          style={{
+            top: isPortrait ? "-5%" : "-3%",
+            right: isPortrait ? "-5%" : "-3%",
+            width: `${logoPixelSize}px`,
+            height: `${logoPixelSize}px`,
+            opacity: 0.08,
+          }}
+        >
+          <img
+            src={selectedLanguage.icon}
+            alt=""
+            className="h-full w-full object-contain"
+            crossOrigin="anonymous"
+            style={{ 
+              width: "100%", 
+              height: "100%",
+              filter: "grayscale(30%)",
+            }}
+          />
+        </div>
+
         <div className={`absolute inset-0 flex flex-col ${padding}`}>
           <div className="mb-8 text-center" style={{ ...neonStyles }}>
             <h2
@@ -107,11 +131,13 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
           </div>
 
           <div
-            className="mb-6 flex-shrink-0 overflow-hidden rounded-lg border-l-4 px-5 py-4"
+            className="mb-6 flex-shrink-0 rounded-lg border-l-4 px-5 py-4"
             style={{
               background: template.codeBackground,
               borderLeftColor: template.codeBorder,
               color: template.codeTextColor,
+              overflow: "hidden",
+              maxHeight: isPortrait ? "45%" : isLandscape ? "40%" : "50%",
               ...glassStyles,
               ...(template.neonGlow
                 ? {
@@ -125,16 +151,20 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
               style={customCodeStyle as any}
               showLineNumbers={false}
               wrapLines={true}
+              wrapLongLines={true}
               customStyle={{
                 background: "transparent",
                 margin: 0,
                 padding: 0,
-                overflow: "visible",
+                overflow: "hidden",
+                wordBreak: "break-word",
+                whiteSpace: "pre-wrap",
               }}
               codeTagProps={{
                 style: {
                   color: template.codeTextColor,
                   fontFamily: '"JetBrains Mono", "Fira Code", monospace',
+                  wordBreak: "break-word",
                 },
               }}
             >
@@ -142,65 +172,56 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
             </SyntaxHighlighter>
           </div>
 
-          <div className="flex items-end gap-32">
-            <div className="flex flex-col gap-3">
-              {options.map((option) => (
-                <div
-                  key={option.id}
-                  className="flex items-baseline gap-2"
-                  style={{ lineHeight: 1.2 }}
-                >
-                  <span
-                    className="font-bold"
-                    style={{
-                      fontSize: optionFontSize,
-                      color: template.optionLetterColor,
-                      ...(template.neonGlow
-                        ? {
-                            textShadow: `0 0 10px ${template.optionLetterColor}50`,
-                          }
-                        : {}),
-                    }}
-                  >
-                    {option.letter}.
-                  </span>
-                  <span
-                    className="font-medium"
-                    style={{
-                      fontSize: optionFontSize,
-                      color: template.optionColor,
-                    }}
-                  >
-                    {option.value || `Option ${option.letter}`}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex flex-col items-center gap-2 flex-shrink-0">
+          <div className="flex flex-col gap-3">
+            {options.map((option) => (
               <div
+                key={option.id}
+                className="flex items-center gap-3 rounded-lg px-4 py-3"
                 style={{
-                  width: `${logoPixelSize}px`,
-                  height: `${logoPixelSize}px`,
+                  background: template.codeBackground,
+                  border: `2px solid ${template.codeBorder}40`,
+                  ...glassStyles,
+                  ...(template.neonGlow
+                    ? {
+                        boxShadow: `0 0 10px ${template.codeBorder}15`,
+                      }
+                    : {}),
                 }}
               >
-                <img
-                  src={selectedLanguage.icon}
-                  alt={selectedLanguage.name}
-                  className="h-full w-full object-contain drop-shadow-lg"
-                  crossOrigin="anonymous"
-                  style={{ width: "100%", height: "100%" }}
-                />
+                <span
+                  className="font-bold flex-shrink-0"
+                  style={{
+                    fontSize: optionFontSize,
+                    color: template.optionLetterColor,
+                    ...(template.neonGlow
+                      ? {
+                          textShadow: `0 0 10px ${template.optionLetterColor}50`,
+                        }
+                      : {}),
+                  }}
+                >
+                  {option.letter}.
+                </span>
+                <span
+                  className="font-medium"
+                  style={{
+                    fontSize: optionFontSize,
+                    color: template.optionColor,
+                  }}
+                >
+                  {option.value || `Option ${option.letter}`}
+                </span>
               </div>
-              {showHandle && handle ? (
-                <div style={{ color: template.handleColor }}>
-                  <span className="text-sm font-medium opacity-90">
-                    {handle}
-                  </span>
-                </div>
-              ) : null}
-            </div>
+            ))}
           </div>
+
+          {showHandle && handle ? (
+            <div className="mt-auto pt-4 text-center" style={{ color: template.handleColor }}>
+              <span className="text-lg font-medium opacity-80">
+                {handle}
+              </span>
+            </div>
+          ) : null}
         </div>
       </div>
     );
