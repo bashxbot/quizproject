@@ -201,10 +201,14 @@ export function AIGenerator() {
                 setUseRandomLanguage(false);
               }
             }}
-            disabled={useRandomLanguage}
           >
             <SelectTrigger className="bg-background/50" data-testid="select-ai-language">
-              <SelectValue placeholder="Select language" />
+              <SelectValue>
+                <div className="flex items-center gap-2">
+                  <img src={selectedLang.icon} alt={selectedLang.name} className="h-4 w-4" />
+                  {selectedLang.name}
+                </div>
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {AI_SUPPORTED_LANGUAGES.map((lang) => (

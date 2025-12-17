@@ -69,7 +69,7 @@ async function generateWithRetry(prompt: string, maxRetries = 3): Promise<Genera
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
       const response = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
+        model: "gemini-2.0-flash",
         contents: [{ role: "user", parts: [{ text: prompt }] }],
       });
 
@@ -106,12 +106,21 @@ async function generateWithRetry(prompt: string, maxRetries = 3): Promise<Genera
       }
 
       return parsed;
-    } catch (error) {
+    } catch (error: any) {
       lastError = error instanceof Error ? error : new Error(String(error));
-      console.error(`Attempt ${attempt}/${maxRetries} failed:`, lastError.message);
+      const errorMessage = lastError.message || String(error);
+      const statusCode = error?.status || error?.statusCode;
+      
+      console.error(`Attempt ${attempt}/${maxRetries} failed:`, errorMessage);
+      
+      const isServiceError = statusCode === 503 || statusCode === 429 || 
+        errorMessage.includes('503') || errorMessage.includes('overloaded') ||
+        errorMessage.includes('unavailable') || errorMessage.includes('RESOURCE_EXHAUSTED');
       
       if (attempt < maxRetries) {
-        const delay = Math.pow(2, attempt) * 500;
+        const baseDelay = isServiceError ? 2000 : 500;
+        const delay = Math.pow(2, attempt) * baseDelay;
+        console.log(`Waiting ${delay}ms before retry...`);
         await sleep(delay);
       }
     }
