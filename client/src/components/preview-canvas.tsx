@@ -33,11 +33,9 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
 
     const titleFontSize = isLandscape ? '52px' : isPortrait ? '48px' : '44px';
     const codeSize = isLandscape ? '24px' : isPortrait ? '22px' : '20px';
-    const optionFontSize = isLandscape ? '32px' : isPortrait ? '28px' : '26px';
+    const optionFontSize = isLandscape ? '32px' : isPortrait ? '30px' : '28px';
     const logoPixelSize = isLandscape ? 96 : isPortrait ? 80 : 72;
     const padding = isLandscape ? 'p-12' : isPortrait ? 'p-10' : 'p-8';
-    const optionBoxSize = isLandscape ? 52 : isPortrait ? 46 : 42;
-    const optionLetterSize = isLandscape ? '28px' : isPortrait ? '24px' : '22px';
 
     const customCodeStyle = {
       ...codeStyle,
@@ -134,29 +132,26 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
             </SyntaxHighlighter>
           </div>
 
-          <div className="flex-1 space-y-4">
+          <div className="flex-1 space-y-3">
             {options.map((option) => (
               <div
                 key={option.id}
-                className="flex items-center gap-4"
+                className="flex items-baseline gap-2"
               >
-                <div
-                  className="flex flex-shrink-0 items-center justify-center rounded-md font-bold"
+                <span
+                  className="font-bold"
                   style={{
-                    width: `${optionBoxSize}px`,
-                    height: `${optionBoxSize}px`,
-                    fontSize: optionLetterSize,
-                    backgroundColor: template.optionLetterColor,
-                    color: '#0f172a',
+                    fontSize: optionFontSize,
+                    color: template.optionLetterColor,
                     ...(template.neonGlow ? { 
-                      boxShadow: `0 0 15px ${template.optionLetterColor}60` 
+                      textShadow: `0 0 10px ${template.optionLetterColor}50` 
                     } : {}),
                   }}
                 >
-                  {option.letter}
-                </div>
+                  {option.letter}.
+                </span>
                 <span
-                  className="font-semibold"
+                  className="font-medium"
                   style={{ 
                     fontSize: optionFontSize,
                     color: template.optionColor 
