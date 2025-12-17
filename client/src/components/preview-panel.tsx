@@ -1,8 +1,11 @@
 import { useRef, useCallback, useState, useEffect } from 'react';
+import { createRoot } from 'react-dom/client';
 import { motion } from 'framer-motion';
 import { ZoomIn, ZoomOut, Maximize2, Minimize2 } from 'lucide-react';
-import html2canvas from 'html2canvas';
+import { toPng, toCanvas } from 'html-to-image';
 import { saveAs } from 'file-saver';
+import { FFmpeg } from '@ffmpeg/ffmpeg';
+import { fetchFile, toBlobURL } from '@ffmpeg/util';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useQuizStore } from '@/lib/store';
@@ -10,6 +13,52 @@ import { TEMPLATES } from '@/lib/templates';
 import { ASPECT_RATIOS, type AspectRatio } from '@/lib/types';
 import { PreviewCanvas } from './preview-canvas';
 import { cn } from '@/lib/utils';
+
+// Cache for preloaded images as base64
+const imageCache = new Map<string, string>();
+
+// Helper to preload and convert external images to base64
+async function preloadImageAsBase64(url: string): Promise<string> {
+  if (imageCache.has(url)) {
+    return imageCache.get(url)!;
+  }
+  
+  try {
+    const response = await fetch(url, { mode: 'cors' });
+    const blob = await response.blob();
+    const base64 = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result as string);
+      reader.readAsDataURL(blob);
+    });
+    imageCache.set(url, base64);
+    return base64;
+  } catch (error) {
+    console.warn('Could not convert image to base64:', url);
+    return url;
+  }
+}
+
+// Wait for fonts to be loaded
+async function waitForFonts(): Promise<void> {
+  try {
+    await document.fonts.ready;
+  } catch (e) {
+    await new Promise(resolve => setTimeout(resolve, 200));
+  }
+}
+
+// Convert all images in element to base64
+async function inlineImages(element: HTMLElement): Promise<void> {
+  const images = element.querySelectorAll('img');
+  for (const img of Array.from(images)) {
+    if (img.src.startsWith('http')) {
+      const base64 = await preloadImageAsBase64(img.src);
+      img.src = base64;
+      await img.decode().catch(() => {});
+    }
+  }
+}
 
 const ZOOM_LEVELS = [25, 50, 75, 100, 125, 150];
 
@@ -182,89 +231,183 @@ export function PreviewPanel({ previewRef }: PreviewPanelProps) {
 }
 
 export function useExportImage(previewRef: React.RefObject<HTMLDivElement>) {
-  const { setIsGenerating, aspectRatio, selectedTemplate } = useQuizStore();
+  const { setIsGenerating, aspectRatio, selectedTemplate, selectedLanguage } = useQuizStore();
 
   const exportImage = useCallback(async () => {
     if (!previewRef.current) return;
 
     setIsGenerating(true);
+    let offscreenContainer: HTMLDivElement | null = null;
 
     try {
       const ratio = ASPECT_RATIOS.find(r => r.value === aspectRatio) || ASPECT_RATIOS[0];
       
-      const clonedElement = previewRef.current.cloneNode(true) as HTMLElement;
-      clonedElement.style.transform = 'none';
-      clonedElement.style.width = `${ratio.width}px`;
-      clonedElement.style.height = `${ratio.height}px`;
-      clonedElement.style.position = 'absolute';
-      clonedElement.style.left = '-9999px';
-      clonedElement.style.top = '-9999px';
-      document.body.appendChild(clonedElement);
-
-      const canvas = await html2canvas(clonedElement, {
-        scale: 2,
-        backgroundColor: null,
-        useCORS: true,
-        allowTaint: true,
+      // Wait for fonts to be ready
+      await waitForFonts();
+      
+      // Preload the language icon as base64 first
+      const iconBase64 = await preloadImageAsBase64(selectedLanguage.icon);
+      
+      // Create an offscreen container at full size (no transform)
+      offscreenContainer = document.createElement('div');
+      offscreenContainer.style.cssText = `
+        position: fixed;
+        left: -99999px;
+        top: 0;
+        width: ${ratio.width}px;
+        height: ${ratio.height}px;
+        overflow: hidden;
+        z-index: -9999;
+      `;
+      document.body.appendChild(offscreenContainer);
+      
+      // Clone the preview element
+      const clone = previewRef.current.cloneNode(true) as HTMLElement;
+      clone.style.transform = 'none';
+      clone.style.width = `${ratio.width}px`;
+      clone.style.height = `${ratio.height}px`;
+      offscreenContainer.appendChild(clone);
+      
+      // Replace external images with base64 in the clone
+      const logoImg = clone.querySelector('img') as HTMLImageElement | null;
+      if (logoImg) {
+        logoImg.src = iconBase64;
+        await logoImg.decode().catch(() => {});
+      }
+      
+      // Wait for layout to settle
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
+      // Use html-to-image for better rendering
+      const dataUrl = await toPng(clone, {
         width: ratio.width,
         height: ratio.height,
-        logging: false,
+        pixelRatio: 2,
+        cacheBust: true,
       });
-
-      document.body.removeChild(clonedElement);
-
-      canvas.toBlob((blob) => {
-        if (blob) {
-          const timestamp = new Date().toISOString().slice(0, 10);
-          saveAs(blob, `code-quiz-${selectedTemplate}-${timestamp}.png`);
-        }
-      }, 'image/png');
+      
+      // Convert data URL to blob and save
+      const response = await fetch(dataUrl);
+      const blob = await response.blob();
+      const timestamp = new Date().toISOString().slice(0, 10);
+      saveAs(blob, `code-quiz-${selectedTemplate}-${timestamp}.png`);
+      
     } catch (error) {
       console.error('Error generating image:', error);
     } finally {
+      // Clean up offscreen container
+      if (offscreenContainer && offscreenContainer.parentNode) {
+        offscreenContainer.parentNode.removeChild(offscreenContainer);
+      }
       setIsGenerating(false);
     }
-  }, [previewRef, aspectRatio, selectedTemplate, setIsGenerating]);
+  }, [previewRef, aspectRatio, selectedTemplate, selectedLanguage, setIsGenerating]);
 
   return exportImage;
 }
 
+// FFmpeg instance singleton
+let ffmpegInstance: FFmpeg | null = null;
+let ffmpegLoading = false;
+
+async function getFFmpeg(): Promise<FFmpeg> {
+  if (ffmpegInstance && ffmpegInstance.loaded) {
+    return ffmpegInstance;
+  }
+  
+  if (ffmpegLoading) {
+    // Wait for existing load to complete
+    while (ffmpegLoading) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    if (ffmpegInstance && ffmpegInstance.loaded) {
+      return ffmpegInstance;
+    }
+  }
+  
+  ffmpegLoading = true;
+  
+  try {
+    const ffmpeg = new FFmpeg();
+    
+    const baseURL = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm';
+    await ffmpeg.load({
+      coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript'),
+      wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm'),
+    });
+    
+    ffmpegInstance = ffmpeg;
+    return ffmpeg;
+  } finally {
+    ffmpegLoading = false;
+  }
+}
+
 export function useExportVideo(previewRef: React.RefObject<HTMLDivElement>) {
-  const { aspectRatio, selectedTemplate, options } = useQuizStore();
+  const { aspectRatio, selectedTemplate, options, selectedLanguage } = useQuizStore();
   const [isExportingVideo, setIsExportingVideo] = useState(false);
 
   const exportVideo = useCallback(async () => {
     if (!previewRef.current) return;
 
     setIsExportingVideo(true);
+    let offscreenContainer: HTMLDivElement | null = null;
 
     try {
       const ratio = ASPECT_RATIOS.find(r => r.value === aspectRatio) || ASPECT_RATIOS[0];
       
-      // Get background color before cloning
+      // Wait for fonts to be ready
+      await waitForFonts();
+      
+      // Preload the language icon as base64 first
+      const iconBase64 = await preloadImageAsBase64(selectedLanguage.icon);
+      
+      // Get background color
       const bgColor = getComputedStyle(previewRef.current).backgroundColor || '#1a1a2e';
       
-      // Capture the full preview
-      const clonedElement = previewRef.current.cloneNode(true) as HTMLElement;
-      clonedElement.style.transform = 'none';
-      clonedElement.style.width = `${ratio.width}px`;
-      clonedElement.style.height = `${ratio.height}px`;
-      clonedElement.style.position = 'absolute';
-      clonedElement.style.left = '-9999px';
-      clonedElement.style.top = '-9999px';
-      document.body.appendChild(clonedElement);
-
-      const sourceCanvas = await html2canvas(clonedElement, {
-        scale: 2,
-        backgroundColor: null,
-        useCORS: true,
-        allowTaint: true,
+      // Create an offscreen container at full size (no transform)
+      offscreenContainer = document.createElement('div');
+      offscreenContainer.style.cssText = `
+        position: fixed;
+        left: -99999px;
+        top: 0;
+        width: ${ratio.width}px;
+        height: ${ratio.height}px;
+        overflow: hidden;
+        z-index: -9999;
+      `;
+      document.body.appendChild(offscreenContainer);
+      
+      // Clone the preview element
+      const clone = previewRef.current.cloneNode(true) as HTMLElement;
+      clone.style.transform = 'none';
+      clone.style.width = `${ratio.width}px`;
+      clone.style.height = `${ratio.height}px`;
+      offscreenContainer.appendChild(clone);
+      
+      // Replace external images with base64 in the clone
+      const logoImg = clone.querySelector('img') as HTMLImageElement | null;
+      if (logoImg) {
+        logoImg.src = iconBase64;
+        await logoImg.decode().catch(() => {});
+      }
+      
+      // Wait for layout to settle
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
+      // Use html-to-image toCanvas for video
+      const sourceCanvas = await toCanvas(clone, {
         width: ratio.width,
         height: ratio.height,
-        logging: false,
+        pixelRatio: 2,
+        cacheBust: true,
       });
-
-      document.body.removeChild(clonedElement);
+      
+      // Clean up offscreen container after capturing
+      if (offscreenContainer && offscreenContainer.parentNode) {
+        offscreenContainer.parentNode.removeChild(offscreenContainer);
+        offscreenContainer = null;
+      }
 
       const videoCanvas = document.createElement('canvas');
       videoCanvas.width = sourceCanvas.width;
@@ -277,7 +420,7 @@ export function useExportVideo(previewRef: React.RefObject<HTMLDivElement>) {
 
       const stream = videoCanvas.captureStream(30);
       
-      // Use WebM format (browser-supported)
+      // Use WebM format for recording (browser-supported)
       let mimeType = 'video/webm;codecs=vp9';
       if (!MediaRecorder.isTypeSupported(mimeType)) {
         mimeType = 'video/webm;codecs=vp8';
@@ -294,7 +437,8 @@ export function useExportVideo(previewRef: React.RefObject<HTMLDivElement>) {
       const chunks: Blob[] = [];
       const optionCount = options.length;
       
-      await new Promise<void>((resolve, reject) => {
+      // Record the animation as WebM first
+      const webmBlob = await new Promise<Blob>((resolve, reject) => {
         mediaRecorder.ondataavailable = (e) => {
           if (e.data.size > 0) {
             chunks.push(e.data);
@@ -304,9 +448,7 @@ export function useExportVideo(previewRef: React.RefObject<HTMLDivElement>) {
         mediaRecorder.onstop = () => {
           try {
             const blob = new Blob(chunks, { type: 'video/webm' });
-            const timestamp = new Date().toISOString().slice(0, 10);
-            saveAs(blob, `code-quiz-${selectedTemplate}-${timestamp}.webm`);
-            resolve();
+            resolve(blob);
           } catch (err) {
             reject(err);
           }
@@ -409,12 +551,42 @@ export function useExportVideo(previewRef: React.RefObject<HTMLDivElement>) {
         requestAnimationFrame(animate);
       });
 
+      // Convert WebM to MP4 using FFmpeg
+      const ffmpeg = await getFFmpeg();
+      
+      const webmData = await fetchFile(webmBlob);
+      await ffmpeg.writeFile('input.webm', webmData);
+      
+      await ffmpeg.exec([
+        '-i', 'input.webm',
+        '-c:v', 'libx264',
+        '-preset', 'fast',
+        '-crf', '23',
+        '-pix_fmt', 'yuv420p',
+        '-movflags', '+faststart',
+        'output.mp4'
+      ]);
+      
+      const mp4Data = await ffmpeg.readFile('output.mp4');
+      const mp4Blob = new Blob([mp4Data], { type: 'video/mp4' });
+      
+      // Cleanup
+      await ffmpeg.deleteFile('input.webm');
+      await ffmpeg.deleteFile('output.mp4');
+      
+      const timestamp = new Date().toISOString().slice(0, 10);
+      saveAs(mp4Blob, `code-quiz-${selectedTemplate}-${timestamp}.mp4`);
+
     } catch (error) {
       console.error('Error generating video:', error);
     } finally {
+      // Clean up offscreen container if it still exists
+      if (offscreenContainer && offscreenContainer.parentNode) {
+        offscreenContainer.parentNode.removeChild(offscreenContainer);
+      }
       setIsExportingVideo(false);
     }
-  }, [previewRef, aspectRatio, selectedTemplate, options]);
+  }, [previewRef, aspectRatio, selectedTemplate, options, selectedLanguage]);
 
   return { exportVideo, isExportingVideo };
 }

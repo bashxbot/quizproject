@@ -93,11 +93,11 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
         <div
           className="absolute pointer-events-none"
           style={{
-            top: isPortrait ? "-5%" : "-3%",
-            right: isPortrait ? "-5%" : "-3%",
+            top: isPortrait ? "2%" : "3%",
+            right: isPortrait ? "2%" : "3%",
             width: `${logoPixelSize}px`,
             height: `${logoPixelSize}px`,
-            opacity: 0.08,
+            opacity: 0.1,
           }}
         >
           <img
