@@ -30,13 +30,14 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
 
     const isPortrait = aspectRatio === '4:5';
     const isLandscape = aspectRatio === '16:9';
-    const isSquare = aspectRatio === '1:1';
 
-    const titleSize = isLandscape ? 'text-4xl' : isPortrait ? 'text-3xl' : 'text-3xl';
-    const codeSize = isLandscape ? '18px' : isPortrait ? '16px' : '15px';
-    const optionTextSize = isLandscape ? 'text-2xl' : isPortrait ? 'text-xl' : 'text-lg';
-    const logoSize = isLandscape ? 'h-20 w-20' : isPortrait ? 'h-16 w-16' : 'h-14 w-14';
-    const padding = isLandscape ? 'p-12' : isPortrait ? 'p-8' : 'p-6';
+    const titleFontSize = isLandscape ? '52px' : isPortrait ? '48px' : '44px';
+    const codeSize = isLandscape ? '24px' : isPortrait ? '22px' : '20px';
+    const optionFontSize = isLandscape ? '32px' : isPortrait ? '28px' : '26px';
+    const logoPixelSize = isLandscape ? 96 : isPortrait ? 80 : 72;
+    const padding = isLandscape ? 'p-12' : isPortrait ? 'p-10' : 'p-8';
+    const optionBoxSize = isLandscape ? 52 : isPortrait ? 46 : 42;
+    const optionLetterSize = isLandscape ? '28px' : isPortrait ? '24px' : '22px';
 
     const customCodeStyle = {
       ...codeStyle,
@@ -83,12 +84,14 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
       >
         <div className={`absolute inset-0 flex flex-col ${padding}`}>
           <div 
-            className="mb-6 text-center"
+            className="mb-8 text-center"
             style={{ ...neonStyles }}
           >
             <h2
-              className={`${titleSize} font-extrabold tracking-tight leading-tight`}
+              className="font-extrabold tracking-tight"
               style={{ 
+                fontSize: titleFontSize,
+                lineHeight: 1.1,
                 color: template.titleColor,
                 textShadow: template.neonGlow ? `0 0 30px ${template.titleColor}50` : undefined,
               }}
@@ -131,26 +134,33 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
             </SyntaxHighlighter>
           </div>
 
-          <div className="flex-1 space-y-2">
+          <div className="flex-1 space-y-4">
             {options.map((option) => (
               <div
                 key={option.id}
-                className="flex items-baseline gap-1"
+                className="flex items-center gap-4"
               >
-                <span
-                  className={`${optionTextSize} font-bold`}
+                <div
+                  className="flex flex-shrink-0 items-center justify-center rounded-md font-bold"
                   style={{
-                    color: template.optionLetterColor,
+                    width: `${optionBoxSize}px`,
+                    height: `${optionBoxSize}px`,
+                    fontSize: optionLetterSize,
+                    backgroundColor: template.optionLetterColor,
+                    color: '#0f172a',
                     ...(template.neonGlow ? { 
-                      textShadow: `0 0 10px ${template.optionLetterColor}50` 
+                      boxShadow: `0 0 15px ${template.optionLetterColor}60` 
                     } : {}),
                   }}
                 >
-                  {option.letter}.
-                </span>
+                  {option.letter}
+                </div>
                 <span
-                  className={`${optionTextSize} font-medium`}
-                  style={{ color: template.optionColor }}
+                  className="font-semibold"
+                  style={{ 
+                    fontSize: optionFontSize,
+                    color: template.optionColor 
+                  }}
                 >
                   {option.value || `Option ${option.letter}`}
                 </span>
@@ -167,12 +177,18 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
               </div>
             ) : <div />}
             
-            <div className={logoSize}>
+            <div 
+              style={{ 
+                width: `${logoPixelSize}px`, 
+                height: `${logoPixelSize}px` 
+              }}
+            >
               <img
                 src={selectedLanguage.icon}
                 alt={selectedLanguage.name}
                 className="h-full w-full object-contain drop-shadow-lg"
                 crossOrigin="anonymous"
+                style={{ width: '100%', height: '100%' }}
               />
             </div>
           </div>
