@@ -107,15 +107,26 @@ async function generateWithRetry(prompt: string, maxRetries = 3): Promise<Genera
 
       return parsed;
     } catch (error: any) {
-      lastError = error instanceof Error ? error : new Error(String(error));
-      const errorMessage = lastError.message || String(error);
       const statusCode = error?.status || error?.statusCode;
+      const errorMessage = error?.message || String(error);
       
       console.error(`Attempt ${attempt}/${maxRetries} failed:`, errorMessage);
       
-      const isServiceError = statusCode === 503 || statusCode === 429 || 
+      // Check for quota exhaustion - don't retry if quota is exhausted
+      const isQuotaError = statusCode === 429 || 
+        errorMessage.includes('RESOURCE_EXHAUSTED') ||
+        errorMessage.includes('quota') ||
+        errorMessage.includes('exceeded');
+      
+      if (isQuotaError) {
+        throw new Error("API quota exceeded. Please check your Gemini API key billing and quota limits, or try again later.");
+      }
+      
+      lastError = error instanceof Error ? error : new Error(String(error));
+      
+      const isServiceError = statusCode === 503 || 
         errorMessage.includes('503') || errorMessage.includes('overloaded') ||
-        errorMessage.includes('unavailable') || errorMessage.includes('RESOURCE_EXHAUSTED');
+        errorMessage.includes('unavailable');
       
       if (attempt < maxRetries) {
         const baseDelay = isServiceError ? 2000 : 500;

@@ -96,20 +96,25 @@ export function AIGenerator() {
           description: `${languageToUse.name} question ready (Difficulty ${difficulty}/5)`,
         });
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Generation error:', error);
-      const message = error instanceof Error ? error.message : 'Failed to generate quiz';
       
-      if (message.includes('Rate limit')) {
+      // Try to extract message from error response
+      let message = 'Failed to generate quiz';
+      if (error?.message) {
+        message = error.message;
+      }
+      
+      if (message.includes('Rate limit') || message.includes('quota')) {
         toast({
           title: 'Rate Limited',
-          description: message,
+          description: 'API quota exceeded. Please try again later.',
           variant: 'destructive',
         });
-      } else if (message.includes('API key')) {
+      } else if (message.includes('API key') || message.includes('configured')) {
         toast({
-          title: 'API Key Missing',
-          description: 'Please add your Gemini API key to use this feature.',
+          title: 'API Key Issue',
+          description: 'Please check your Gemini API key configuration.',
           variant: 'destructive',
         });
       } else {
@@ -154,11 +159,21 @@ export function AIGenerator() {
           description: `${languageToUse.name} question ready`,
         });
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Regeneration error:', error);
+      
+      let message = 'Please try again.';
+      if (error?.message) {
+        message = error.message;
+      }
+      
+      if (message.includes('quota')) {
+        message = 'API quota exceeded. Please try again later.';
+      }
+      
       toast({
         title: 'Regeneration Failed',
-        description: error instanceof Error ? error.message : 'Please try again.',
+        description: message,
         variant: 'destructive',
       });
     } finally {

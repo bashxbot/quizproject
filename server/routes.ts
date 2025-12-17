@@ -122,6 +122,12 @@ export async function registerRoutes(
         if (error.message.includes("GEMINI_API_KEY")) {
           return res.status(500).json({ error: "API key not configured" });
         }
+        if (error.message.includes("quota") || error.message.includes("RESOURCE_EXHAUSTED")) {
+          return res.status(429).json({ error: "API quota exceeded. Please try again later or check your API key limits." });
+        }
+        if (error.message.includes("Rate limit")) {
+          return res.status(429).json({ error: error.message });
+        }
         return res.status(500).json({ error: error.message });
       }
       
