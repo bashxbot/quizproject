@@ -132,7 +132,7 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
             </SyntaxHighlighter>
           </div>
 
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex items-start justify-between gap-2">
             <div className="flex flex-col gap-3">
               {options.map((option) => (
                 <div
@@ -165,31 +165,29 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
               ))}
             </div>
             
-            <div 
-              className="flex-shrink-0"
-              style={{ 
-                width: `${logoPixelSize}px`, 
-                height: `${logoPixelSize}px` 
-              }}
-            >
-              <img
-                src={selectedLanguage.icon}
-                alt={selectedLanguage.name}
-                className="h-full w-full object-contain drop-shadow-lg"
-                crossOrigin="anonymous"
-                style={{ width: '100%', height: '100%' }}
-              />
-            </div>
-          </div>
-
-          <div className="mt-auto pt-4">
-            {showHandle && handle ? (
-              <div style={{ color: template.handleColor }}>
-                <span className="text-lg font-medium opacity-90">
-                  {handle}
-                </span>
+            <div className="flex flex-col items-center gap-2 flex-shrink-0">
+              <div 
+                style={{ 
+                  width: `${logoPixelSize}px`, 
+                  height: `${logoPixelSize}px` 
+                }}
+              >
+                <img
+                  src={selectedLanguage.icon}
+                  alt={selectedLanguage.name}
+                  className="h-full w-full object-contain drop-shadow-lg"
+                  crossOrigin="anonymous"
+                  style={{ width: '100%', height: '100%' }}
+                />
               </div>
-            ) : null}
+              {showHandle && handle ? (
+                <div style={{ color: template.handleColor }}>
+                  <span className="text-sm font-medium opacity-90">
+                    {handle}
+                  </span>
+                </div>
+              ) : null}
+            </div>
           </div>
         </div>
       </div>
