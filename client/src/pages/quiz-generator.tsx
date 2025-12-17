@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { Settings2, Eye } from 'lucide-react';
 import { Header } from '@/components/header';
 import { EditorPanel } from '@/components/editor-panel';
-import { PreviewPanel, useExportImage } from '@/components/preview-panel';
+import { PreviewPanel, useExportImage, useExportVideo } from '@/components/preview-panel';
 import { useQuizStore } from '@/lib/store';
 import { cn } from '@/lib/utils';
 
@@ -12,6 +12,7 @@ type MobileTab = 'edit' | 'preview';
 export default function QuizGenerator() {
   const previewRef = useRef<HTMLDivElement>(null);
   const exportImage = useExportImage(previewRef);
+  const { exportVideo, isExportingVideo } = useExportVideo(previewRef);
   const isExporting = useQuizStore((state) => state.isGenerating);
   const [mobileTab, setMobileTab] = useState<MobileTab>('edit');
 
@@ -21,7 +22,12 @@ export default function QuizGenerator() {
       
       <div className="flex flex-1 flex-col lg:flex-row">
         <div className="hidden w-full flex-shrink-0 overflow-y-auto border-r border-border/50 bg-card/20 backdrop-blur-sm lg:block lg:w-[380px] xl:w-[420px]">
-          <EditorPanel onExport={exportImage} isExporting={isExporting} />
+          <EditorPanel 
+            onExport={exportImage} 
+            isExporting={isExporting}
+            onExportVideo={exportVideo}
+            isExportingVideo={isExportingVideo}
+          />
         </div>
 
         <div className="hidden flex-1 overflow-hidden lg:block">
@@ -55,7 +61,12 @@ export default function QuizGenerator() {
                 exit={{ opacity: 0, x: 20 }}
                 className="h-full overflow-y-auto"
               >
-                <EditorPanel onExport={exportImage} isExporting={isExporting} />
+                <EditorPanel 
+                  onExport={exportImage} 
+                  isExporting={isExporting}
+                  onExportVideo={exportVideo}
+                  isExportingVideo={isExportingVideo}
+                />
               </motion.div>
             ) : (
               <motion.div

@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, X, Type, Code2, ListOrdered, Settings, Download, FileText, Trash2 } from 'lucide-react';
+import { Plus, X, Type, Code2, ListOrdered, Settings, Download, FileText, Trash2, Video } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -17,9 +17,11 @@ import { cn } from '@/lib/utils';
 interface EditorPanelProps {
   onExport: () => void;
   isExporting: boolean;
+  onExportVideo: () => void;
+  isExportingVideo: boolean;
 }
 
-export function EditorPanel({ onExport, isExporting }: EditorPanelProps) {
+export function EditorPanel({ onExport, isExporting, onExportVideo, isExportingVideo }: EditorPanelProps) {
   const {
     title,
     setTitle,
@@ -76,6 +78,8 @@ export function EditorPanel({ onExport, isExporting }: EditorPanelProps) {
         setAspectRatio={setAspectRatio}
         onExport={onExport}
         isExporting={isExporting}
+        onExportVideo={onExportVideo}
+        isExportingVideo={isExportingVideo}
       />
     </motion.div>
   );
@@ -281,6 +285,8 @@ interface ExportCardProps {
   setAspectRatio: (ratio: AspectRatio) => void;
   onExport: () => void;
   isExporting: boolean;
+  onExportVideo: () => void;
+  isExportingVideo: boolean;
 }
 
 function ExportCard({
@@ -290,6 +296,8 @@ function ExportCard({
   setAspectRatio,
   onExport,
   isExporting,
+  onExportVideo,
+  isExportingVideo,
 }: ExportCardProps) {
   return (
     <Card className="border-border/50 bg-card/50 backdrop-blur-sm">
@@ -337,29 +345,56 @@ function ExportCard({
           </div>
         </div>
 
-        <Button
-          onClick={onExport}
-          disabled={isExporting}
-          className="w-full gap-2 bg-gradient-to-r from-primary to-purple-600 shadow-lg shadow-primary/25 transition-all hover:shadow-xl hover:shadow-primary/30"
-          size="lg"
-          data-testid="button-download"
-        >
-          {isExporting ? (
-            <>
-              <motion.div
-                className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white"
-                animate={{ rotate: 360 }}
-                transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-              />
-              Generating...
-            </>
-          ) : (
-            <>
-              <Download className="h-4 w-4" />
-              Download PNG
-            </>
-          )}
-        </Button>
+        <div className="flex flex-col gap-2">
+          <Button
+            onClick={onExport}
+            disabled={isExporting || isExportingVideo}
+            className="w-full gap-2 bg-gradient-to-r from-primary to-purple-600 shadow-lg shadow-primary/25 transition-all hover:shadow-xl hover:shadow-primary/30"
+            size="lg"
+            data-testid="button-download"
+          >
+            {isExporting ? (
+              <>
+                <motion.div
+                  className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white"
+                  animate={{ rotate: 360 }}
+                  transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+                />
+                Generating...
+              </>
+            ) : (
+              <>
+                <Download className="h-4 w-4" />
+                Download PNG
+              </>
+            )}
+          </Button>
+
+          <Button
+            onClick={onExportVideo}
+            disabled={isExporting || isExportingVideo}
+            variant="outline"
+            className="w-full gap-2"
+            size="lg"
+            data-testid="button-download-video"
+          >
+            {isExportingVideo ? (
+              <>
+                <motion.div
+                  className="h-4 w-4 rounded-full border-2 border-primary/30 border-t-primary"
+                  animate={{ rotate: 360 }}
+                  transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+                />
+                Creating Video...
+              </>
+            ) : (
+              <>
+                <Video className="h-4 w-4" />
+                Download Video
+              </>
+            )}
+          </Button>
+        </div>
       </CardContent>
     </Card>
   );

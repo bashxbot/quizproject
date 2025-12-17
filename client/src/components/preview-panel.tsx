@@ -228,3 +228,116 @@ export function useExportImage(previewRef: React.RefObject<HTMLDivElement>) {
 
   return exportImage;
 }
+
+export function useExportVideo(previewRef: React.RefObject<HTMLDivElement>) {
+  const { aspectRatio, selectedTemplate } = useQuizStore();
+  const [isExportingVideo, setIsExportingVideo] = useState(false);
+
+  const exportVideo = useCallback(async () => {
+    if (!previewRef.current) return;
+
+    setIsExportingVideo(true);
+
+    try {
+      const ratio = ASPECT_RATIOS.find(r => r.value === aspectRatio) || ASPECT_RATIOS[0];
+      
+      const clonedElement = previewRef.current.cloneNode(true) as HTMLElement;
+      clonedElement.style.transform = 'none';
+      clonedElement.style.width = `${ratio.width}px`;
+      clonedElement.style.height = `${ratio.height}px`;
+      clonedElement.style.position = 'absolute';
+      clonedElement.style.left = '-9999px';
+      clonedElement.style.top = '-9999px';
+      document.body.appendChild(clonedElement);
+
+      const sourceCanvas = await html2canvas(clonedElement, {
+        scale: 2,
+        backgroundColor: null,
+        useCORS: true,
+        allowTaint: true,
+        width: ratio.width,
+        height: ratio.height,
+        logging: false,
+      });
+
+      document.body.removeChild(clonedElement);
+
+      const videoCanvas = document.createElement('canvas');
+      videoCanvas.width = sourceCanvas.width;
+      videoCanvas.height = sourceCanvas.height;
+      const ctx = videoCanvas.getContext('2d');
+      
+      if (!ctx) {
+        throw new Error('Could not get canvas context');
+      }
+
+      ctx.drawImage(sourceCanvas, 0, 0);
+
+      const stream = videoCanvas.captureStream(30);
+      
+      let mimeType = 'video/webm;codecs=vp9';
+      if (!MediaRecorder.isTypeSupported(mimeType)) {
+        mimeType = 'video/webm;codecs=vp8';
+        if (!MediaRecorder.isTypeSupported(mimeType)) {
+          mimeType = 'video/webm';
+        }
+      }
+
+      const mediaRecorder = new MediaRecorder(stream, {
+        mimeType,
+        videoBitsPerSecond: 5000000,
+      });
+
+      const chunks: Blob[] = [];
+      
+      await new Promise<void>((resolve, reject) => {
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data.size > 0) {
+            chunks.push(e.data);
+          }
+        };
+
+        mediaRecorder.onstop = () => {
+          try {
+            const blob = new Blob(chunks, { type: 'video/webm' });
+            const timestamp = new Date().toISOString().slice(0, 10);
+            saveAs(blob, `code-quiz-${selectedTemplate}-${timestamp}.webm`);
+            resolve();
+          } catch (err) {
+            reject(err);
+          }
+        };
+
+        mediaRecorder.onerror = () => {
+          reject(new Error('MediaRecorder error'));
+        };
+
+        mediaRecorder.start(100);
+
+        const duration = 5000;
+        const startTime = performance.now();
+
+        const animate = () => {
+          const elapsed = performance.now() - startTime;
+          
+          ctx.drawImage(sourceCanvas, 0, 0);
+          
+          if (elapsed < duration) {
+            requestAnimationFrame(animate);
+          } else {
+            mediaRecorder.stop();
+          }
+        };
+
+        requestAnimationFrame(animate);
+      });
+
+    } catch (error) {
+      console.error('Error generating video:', error);
+    } finally {
+      setIsExportingVideo(false);
+    }
+  }, [previewRef, aspectRatio, selectedTemplate]);
+
+  return { exportVideo, isExportingVideo };
+}
