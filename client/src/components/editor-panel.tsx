@@ -1,6 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, X, Type, Code2, ListOrdered, Settings, Download, FileText, Trash2, Video, Send } from 'lucide-react';
-import { SiInstagram } from 'react-icons/si';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -20,12 +19,9 @@ interface EditorPanelProps {
   isExporting: boolean;
   onExportVideo: () => void;
   isExportingVideo: boolean;
-  onPostInstagram: () => void;
-  isPostingInstagram: boolean;
-  postingProgress?: number;
 }
 
-export function EditorPanel({ onExport, isExporting, onExportVideo, isExportingVideo, onPostInstagram, isPostingInstagram, postingProgress = 0 }: EditorPanelProps) {
+export function EditorPanel({ onExport, isExporting, onExportVideo, isExportingVideo }: EditorPanelProps) {
   const {
     title,
     setTitle,
@@ -83,10 +79,7 @@ export function EditorPanel({ onExport, isExporting, onExportVideo, isExportingV
         onExport={onExport}
         isExporting={isExporting}
         onExportVideo={onExportVideo}
-        postingProgress={postingProgress}
         isExportingVideo={isExportingVideo}
-        onPostInstagram={onPostInstagram}
-        isPostingInstagram={isPostingInstagram}
       />
     </motion.div>
   );
@@ -294,9 +287,6 @@ interface ExportCardProps {
   isExporting: boolean;
   onExportVideo: () => void;
   isExportingVideo: boolean;
-  onPostInstagram: () => void;
-  isPostingInstagram: boolean;
-  postingProgress?: number;
 }
 
 function ExportCard({
@@ -308,9 +298,6 @@ function ExportCard({
   isExporting,
   onExportVideo,
   isExportingVideo,
-  onPostInstagram,
-  isPostingInstagram,
-  postingProgress = 0,
 }: ExportCardProps) {
   return (
     <Card className="border-border/50 bg-card/50 backdrop-blur-sm">
@@ -408,48 +395,6 @@ function ExportCard({
             )}
           </Button>
 
-          <div className="space-y-2">
-            <Button
-              onClick={onPostInstagram}
-              disabled={isExporting || isExportingVideo || isPostingInstagram}
-              variant="outline"
-              className="w-full gap-2 border-pink-500/50 text-pink-600 hover:bg-pink-500/10 hover:text-pink-500"
-              size="lg"
-              data-testid="button-post-instagram"
-              title="Instagram posting requires Business Account ID configuration"
-            >
-              {isPostingInstagram ? (
-                <>
-                  <motion.div
-                    className="h-4 w-4 rounded-full border-2 border-pink-500/30 border-t-pink-500"
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-                  />
-                  Posting to Instagram... {postingProgress > 0 && `${Math.round(postingProgress)}%`}
-                </>
-              ) : (
-                <>
-                  <SiInstagram className="h-4 w-4" />
-                  Post to Instagram
-                </>
-              )}
-            </Button>
-            {isPostingInstagram && postingProgress > 0 && (
-              <motion.div
-                className="h-1 bg-pink-500/20 rounded-full overflow-hidden"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-              >
-                <motion.div
-                  className="h-full bg-gradient-to-r from-pink-500 to-pink-400"
-                  initial={{ width: '0%' }}
-                  animate={{ width: `${postingProgress}%` }}
-                  transition={{ duration: 0.3 }}
-                />
-              </motion.div>
-            )}
-          </div>
         </div>
       </CardContent>
     </Card>

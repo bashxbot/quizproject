@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { Settings2, Eye } from 'lucide-react';
 import { Header } from '@/components/header';
 import { EditorPanel } from '@/components/editor-panel';
-import { PreviewPanel, useExportImage, useExportVideo, usePostToInstagram } from '@/components/preview-panel';
+import { PreviewPanel, useExportImage, useExportVideo } from '@/components/preview-panel';
 import { useQuizStore } from '@/lib/store';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -14,47 +14,9 @@ export default function QuizGenerator() {
   const previewRef = useRef<HTMLDivElement>(null);
   const exportImage = useExportImage(previewRef);
   const { exportVideo, isExportingVideo } = useExportVideo(previewRef);
-  const { postToInstagram, isPostingInstagram, postingProgress, setPostingProgress } = usePostToInstagram(previewRef);
   const isExporting = useQuizStore((state) => state.isGenerating);
   const [mobileTab, setMobileTab] = useState<MobileTab>('edit');
   const { toast } = useToast();
-
-  const handlePostInstagram = async () => {
-    try {
-      const result = await postToInstagram();
-      if (result?.success && result?.link) {
-        toast({
-          title: 'Posted to Instagram!',
-          description: (
-            <div className="flex flex-col gap-2">
-              <p>{result.message}</p>
-              <a 
-                href={result.link} 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="text-blue-500 hover:underline font-medium break-all"
-                data-testid="link-instagram-post"
-              >
-                View Post
-              </a>
-            </div>
-          ),
-          duration: 10000,
-        });
-      }
-    } catch (error) {
-      const errorMsg = error instanceof Error ? error.message : 'Failed to post to Instagram';
-      const isNotConfigured = errorMsg.includes('not configured');
-      
-      toast({
-        title: isNotConfigured ? 'Instagram Posting Not Set Up' : 'Instagram Posting Failed',
-        description: isNotConfigured 
-          ? 'Get your Instagram Business Account ID and we can set up automatic posting.' 
-          : errorMsg,
-        variant: isNotConfigured ? 'default' : 'destructive',
-      });
-    }
-  };
 
   return (
     <div className="flex min-h-screen flex-col bg-gradient-to-br from-background via-background to-accent/20">
@@ -67,9 +29,6 @@ export default function QuizGenerator() {
             isExporting={isExporting}
             onExportVideo={exportVideo}
             isExportingVideo={isExportingVideo}
-            onPostInstagram={handlePostInstagram}
-            isPostingInstagram={isPostingInstagram}
-            postingProgress={postingProgress}
           />
         </div>
 
@@ -109,9 +68,6 @@ export default function QuizGenerator() {
                   isExporting={isExporting}
                   onExportVideo={exportVideo}
                   isExportingVideo={isExportingVideo}
-                  onPostInstagram={handlePostInstagram}
-                  isPostingInstagram={isPostingInstagram}
-                  postingProgress={postingProgress}
                 />
               </motion.div>
             ) : (
