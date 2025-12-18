@@ -43,19 +43,25 @@ Return ONLY valid JSON in this exact format (no markdown, no code blocks, just r
   "explanation": "brief explanation of why this output is correct"
 }
 
+CRITICAL CHARACTER LIMITS - DO NOT EXCEED:
+- MAXIMUM 25 characters per option (each of the 4 options must be 25 chars or less)
+- MAXIMUM 250 characters for entire code snippet
+- MAXIMUM 3-5 lines of code (very compact)
+- Option text must fit in a single line without wrapping
+
 Rules:
 - Code must be syntactically correct and runnable
 - Code should clearly produce output (print/console.log/System.out.println/cout)
-- Keep code between 3-12 lines maximum - shorter is better
-- IMPORTANT: Each option text MUST be 30 characters or less
-- IMPORTANT: The total code should be under 400 characters to fit the display
+- Keep code EXTREMELY compact and concise
+- Write options as short output values, not explanations
 - Include realistic but incorrect options that test understanding
 - The correctAnswer is the 0-based index of the correct option
 - Match the difficulty level appropriately
 - For difficulty 1-2: focus on predictable, educational examples
 - For difficulty 3-4: include subtle gotchas and edge cases
 - For difficulty 5: include obscure language behaviors and tricky scenarios
-- Always return valid JSON that can be parsed directly`;
+- Always return valid JSON that can be parsed directly
+- VERIFY before returning: count characters in code and each option to ensure limits`;
 }
 
 const safeRateLimiter = {
@@ -164,6 +170,23 @@ async function generateSingle(prompt: string, retries: number = 0): Promise<Gene
     }
     if (typeof parsed.correctAnswer !== "number" || parsed.correctAnswer < 0 || parsed.correctAnswer > 3) {
       throw new Error("Invalid correctAnswer in response");
+    }
+
+    const MAX_CODE_LENGTH = 250;
+    const MAX_OPTION_LENGTH = 25;
+
+    if (parsed.code.length > MAX_CODE_LENGTH) {
+      throw new Error(`Code too long: ${parsed.code.length} chars (max ${MAX_CODE_LENGTH})`);
+    }
+
+    for (let i = 0; i < parsed.options.length; i++) {
+      if (parsed.options[i].length > MAX_OPTION_LENGTH) {
+        throw new Error(`Option ${i} too long: ${parsed.options[i].length} chars (max ${MAX_OPTION_LENGTH})`);
+      }
+    }
+
+    if (!parsed.explanation || parsed.explanation.length === 0) {
+      throw new Error("Missing explanation");
     }
 
     return parsed;
