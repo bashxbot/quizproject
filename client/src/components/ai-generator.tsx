@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Sparkles, Loader2, RefreshCw, ChevronDown, ChevronUp, Shuffle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -44,6 +44,13 @@ export function AIGenerator() {
   const [generatedQuiz, setGeneratedQuiz] = useState<GeneratedQuiz | null>(null);
   const [showExplanation, setShowExplanation] = useState(false);
   const [useRandomLanguage, setUseRandomLanguage] = useState(true);
+  const [cooldownTime, setCooldownTime] = useState(0);
+
+  useEffect(() => {
+    if (cooldownTime <= 0) return;
+    const timer = setTimeout(() => setCooldownTime(cooldownTime - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldownTime]);
 
   const generateId = () => Math.random().toString(36).substring(2, 9);
   
@@ -90,6 +97,7 @@ export function AIGenerator() {
         const quiz = data.quizzes[0];
         setGeneratedQuiz(quiz);
         applyQuiz(quiz, languageToUse);
+        setCooldownTime(20);
 
         toast({
           title: 'Quiz Generated',
@@ -98,6 +106,7 @@ export function AIGenerator() {
       }
     } catch (error: any) {
       console.error('Generation error:', error);
+      setCooldownTime(20);
       
       // Try to extract message from error response
       let message = 'Failed to generate quiz';
@@ -153,6 +162,7 @@ export function AIGenerator() {
         const quiz = data.quizzes[0];
         setGeneratedQuiz(quiz);
         applyQuiz(quiz, languageToUse);
+        setCooldownTime(20);
 
         toast({
           title: 'Question Regenerated',
@@ -161,6 +171,7 @@ export function AIGenerator() {
       }
     } catch (error: any) {
       console.error('Regeneration error:', error);
+      setCooldownTime(20);
       
       let message = 'Please try again.';
       if (error?.message) {
@@ -273,7 +284,7 @@ export function AIGenerator() {
 
         <Button
           onClick={handleGenerate}
-          disabled={isGenerating}
+          disabled={isGenerating || cooldownTime > 0}
           className="w-full gap-2 bg-gradient-to-r from-purple-600 to-pink-600 shadow-lg shadow-purple-500/25 transition-all hover:shadow-xl hover:shadow-purple-500/30"
           data-testid="button-generate-quiz"
         >
@@ -281,6 +292,11 @@ export function AIGenerator() {
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
               Generating...
+            </>
+          ) : cooldownTime > 0 ? (
+            <>
+              <Sparkles className="h-4 w-4" />
+              Wait {cooldownTime}s
             </>
           ) : (
             <>
