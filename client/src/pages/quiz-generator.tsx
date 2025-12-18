@@ -22,14 +22,31 @@ export default function QuizGenerator() {
   const handlePostInstagram = async () => {
     try {
       const result = await postToInstagram();
-      toast({
-        title: 'Ready for Instagram!',
-        description: result?.message || 'Video downloaded and caption copied to clipboard!',
-      });
+      if (result?.success && result?.link) {
+        toast({
+          title: 'Posted to Instagram!',
+          description: (
+            <div className="flex flex-col gap-2">
+              <p>{result.message}</p>
+              <a 
+                href={result.link} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-blue-500 hover:underline font-medium break-all"
+                data-testid="link-instagram-post"
+              >
+                View Post
+              </a>
+            </div>
+          ),
+          duration: 10000,
+        });
+      }
     } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : 'Failed to post to Instagram';
       toast({
-        title: 'Instagram Prep Failed',
-        description: error instanceof Error ? error.message : 'Failed to prepare Instagram post',
+        title: 'Instagram Posting Failed',
+        description: errorMsg,
         variant: 'destructive',
       });
     }

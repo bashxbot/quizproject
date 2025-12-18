@@ -449,40 +449,41 @@ export function usePostToInstagram(previewRef: React.RefObject<HTMLDivElement>) 
         offscreenContainer = null;
       }
 
-      // Convert to video
-      console.log('Converting to video...');
-      const videoResponse = await fetch('/api/convert-video', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ imageData: dataUrl }),
-      });
-
-      if (!videoResponse.ok) {
-        throw new Error('Failed to convert video');
-      }
-
-      const { video } = await videoResponse.json();
-      console.log('Video created... success');
-
-      // Download video for user
-      const videoBlob = await fetch(video).then(r => r.blob());
-      const timestamp = new Date().toISOString().slice(0, 10);
-      saveAs(videoBlob, `instagram-reel-${selectedLanguage.id}-${timestamp}.mp4`);
-      console.log('Video downloaded... success');
-
       // Generate caption
       const langLower = selectedLanguage.name.toLowerCase();
-      const caption = `🧠 ${selectedLanguage.name} Output Quiz – Can You Guess the Result?\nComment your answer ✨️\n\n#${langLower} #programming #coding #${langLower}quiz #codechallenge #learn${langLower} #developer #logic #codingreels`;
+      const caption = `${selectedLanguage.name} Output Quiz – Can You Guess the Result?\nComment your answer below!\n\n#${langLower} #programming #coding #${langLower}quiz #codechallenge #learn${langLower} #developer #logic #codingreels`;
       
-      // Copy caption to clipboard
-      await navigator.clipboard.writeText(caption);
-      console.log('Caption copied to clipboard... success');
+      setPostingProgress(50);
+      console.log('Caption generated... success');
+
+      // Post to Instagram
+      console.log('Posting to Instagram...');
+      const instagramResponse = await fetch('/api/post-instagram', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          imageUrl: dataUrl, 
+          caption: caption 
+        }),
+      });
+
+      if (!instagramResponse.ok) {
+        const errorData = await instagramResponse.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Failed to post to Instagram');
+      }
+
+      const { postId, progress } = await instagramResponse.json();
+      console.log('Posted to Instagram... success', postId);
       
       setPostingProgress(100);
+      const instagramLink = `https://instagram.com/p/${postId}/`;
+      
       return { 
         success: true, 
         caption,
-        message: 'Video downloaded and caption copied to clipboard! Open Instagram and post manually.',
+        postId,
+        message: `Posted to Instagram successfully!`,
+        link: instagramLink,
         progress: 100
       };
 
