@@ -86,7 +86,8 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
             template.fontStyle === "monospace"
               ? '"JetBrains Mono", monospace'
               : '"Inter", sans-serif',
-        }}
+          '--padding-value': isLandscape ? '40px' : isPortrait ? '32px' : '24px',
+        } as any}
         data-testid="preview-canvas"
       >
           {/* Background language logo - translucent */}
@@ -113,7 +114,7 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
           />
         </div>
 
-        <div className={`absolute inset-0 flex flex-col ${padding} pt-12`}>
+        <div className={`absolute inset-0 flex flex-col ${padding}`} style={{ paddingTop: 'calc(var(--padding-value, 2rem) + 4.5rem)' }}>
           <div className="mb-12 text-center" style={{ ...neonStyles }}>
             <h2
               className="font-extrabold tracking-tight"
