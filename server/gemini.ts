@@ -62,12 +62,29 @@ const safeRateLimiter = {
   lastRequestTime: 0,
   requestCount: 0,
   windowStart: Date.now(),
+  consecutiveErrors: 0,
+  lastErrorTime: 0,
   
-  MIN_INTERVAL_MS: 12000,
-  MAX_REQUESTS_PER_MINUTE: 5,
+  MIN_INTERVAL_MS: 30000,
+  MAX_REQUESTS_PER_MINUTE: 2,
+  MAX_CONSECUTIVE_ERRORS: 3,
+  ERROR_BACKOFF_MS: 120000,
   
   canMakeRequest(): { allowed: boolean; waitTimeMs: number; reason?: string } {
     const now = Date.now();
+    
+    if (this.consecutiveErrors >= this.MAX_CONSECUTIVE_ERRORS) {
+      const timeSinceLastError = now - this.lastErrorTime;
+      if (timeSinceLastError < this.ERROR_BACKOFF_MS) {
+        const waitTime = this.ERROR_BACKOFF_MS - timeSinceLastError;
+        return { 
+          allowed: false, 
+          waitTimeMs: waitTime,
+          reason: `Too many errors. Please wait ${Math.ceil(waitTime / 1000)} seconds before retrying.`
+        };
+      }
+      this.consecutiveErrors = 0;
+    }
     
     if (now - this.windowStart >= 60000) {
       this.requestCount = 0;
@@ -99,49 +116,78 @@ const safeRateLimiter = {
   recordRequest(): void {
     this.lastRequestTime = Date.now();
     this.requestCount++;
+    this.consecutiveErrors = 0;
     console.log(`API request recorded. Count this minute: ${this.requestCount}/${this.MAX_REQUESTS_PER_MINUTE}`);
+  },
+  
+  recordError(): void {
+    this.consecutiveErrors++;
+    this.lastErrorTime = Date.now();
+    console.log(`API error recorded. Consecutive errors: ${this.consecutiveErrors}/${this.MAX_CONSECUTIVE_ERRORS}`);
   }
 };
 
-async function generateSingle(prompt: string): Promise<GeneratedQuiz> {
-  const response = await ai.models.generateContent({
-    model: "gemini-2.5-flash",
-    contents: [{ role: "user", parts: [{ text: prompt }] }],
-  });
-
-  const text = response.text;
-  if (!text) {
-    throw new Error("Empty response from AI");
-  }
-  
-  let jsonStr = text.trim();
-  
-  if (jsonStr.startsWith("```json")) {
-    jsonStr = jsonStr.slice(7);
-  }
-  if (jsonStr.startsWith("```")) {
-    jsonStr = jsonStr.slice(3);
-  }
-  if (jsonStr.endsWith("```")) {
-    jsonStr = jsonStr.slice(0, -3);
-  }
-  jsonStr = jsonStr.trim();
-
-  let parsed: GeneratedQuiz;
+async function generateSingle(prompt: string, retries: number = 0): Promise<GeneratedQuiz> {
   try {
-    parsed = JSON.parse(jsonStr) as GeneratedQuiz;
-  } catch (parseErr) {
-    throw new Error("Failed to parse AI response as JSON");
-  }
+    const response = await ai.models.generateContent({
+      model: "gemini-2.0-flash",
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+    });
 
-  if (!parsed.code || !Array.isArray(parsed.options) || parsed.options.length !== 4) {
-    throw new Error("Invalid response format from AI");
-  }
-  if (typeof parsed.correctAnswer !== "number" || parsed.correctAnswer < 0 || parsed.correctAnswer > 3) {
-    throw new Error("Invalid correctAnswer in response");
-  }
+    const text = response.text;
+    if (!text) {
+      throw new Error("Empty response from AI");
+    }
+    
+    let jsonStr = text.trim();
+    
+    if (jsonStr.startsWith("```json")) {
+      jsonStr = jsonStr.slice(7);
+    }
+    if (jsonStr.startsWith("```")) {
+      jsonStr = jsonStr.slice(3);
+    }
+    if (jsonStr.endsWith("```")) {
+      jsonStr = jsonStr.slice(0, -3);
+    }
+    jsonStr = jsonStr.trim();
 
-  return parsed;
+    let parsed: GeneratedQuiz;
+    try {
+      parsed = JSON.parse(jsonStr) as GeneratedQuiz;
+    } catch (parseErr) {
+      throw new Error("Failed to parse AI response as JSON");
+    }
+
+    if (!parsed.code || !Array.isArray(parsed.options) || parsed.options.length !== 4) {
+      throw new Error("Invalid response format from AI");
+    }
+    if (typeof parsed.correctAnswer !== "number" || parsed.correctAnswer < 0 || parsed.correctAnswer > 3) {
+      throw new Error("Invalid correctAnswer in response");
+    }
+
+    return parsed;
+  } catch (error: any) {
+    const errorMessage = error?.message || String(error);
+    const isQuotaError = errorMessage.includes('RESOURCE_EXHAUSTED') || 
+                         errorMessage.includes('quota') || 
+                         errorMessage.includes('exceeded') ||
+                         error?.status === 429;
+    
+    if (isQuotaError) {
+      safeRateLimiter.recordError();
+      throw new Error("API quota exceeded. Please try again later.");
+    }
+    
+    if (retries < 2 && !isQuotaError) {
+      const backoffMs = Math.pow(2, retries) * 2000;
+      console.log(`Retrying after ${backoffMs}ms (attempt ${retries + 1})`);
+      await new Promise(resolve => setTimeout(resolve, backoffMs));
+      return generateSingle(prompt, retries + 1);
+    }
+    
+    throw error;
+  }
 }
 
 export function checkRateLimit(): { allowed: boolean; waitTime: number } {
@@ -170,18 +216,17 @@ export async function generateQuiz(params: GenerateQuizParams): Promise<Generate
   try {
     return await generateSingle(prompt);
   } catch (error: any) {
-    const statusCode = error?.status || error?.statusCode;
+    safeRateLimiter.recordError();
     const errorMessage = error?.message || String(error);
     
-    console.error("Gemini API error:", statusCode, errorMessage);
+    console.error("Gemini API error:", errorMessage);
     
-    if (statusCode === 429 || errorMessage.includes('RESOURCE_EXHAUSTED') || 
-        errorMessage.includes('quota') || errorMessage.includes('exceeded')) {
-      throw new Error("API quota exceeded. Please try again later or check your API key limits.");
+    if (errorMessage.includes('quota') || errorMessage.includes('RESOURCE_EXHAUSTED')) {
+      throw new Error("API quota exceeded. Please try again later.");
     }
     
-    if (statusCode === 503 || errorMessage.includes('overloaded') || errorMessage.includes('unavailable')) {
-      throw new Error("AI service temporarily unavailable. Please try again in a moment.");
+    if (errorMessage.includes('unavailable') || errorMessage.includes('overloaded')) {
+      throw new Error("AI service temporarily unavailable. Please try again soon.");
     }
     
     throw error;
@@ -192,8 +237,8 @@ export async function generateMultipleQuizzes(
   params: GenerateQuizParams,
   count: number
 ): Promise<GeneratedQuiz[]> {
-  if (count > 5) {
-    throw new Error("Maximum 5 quizzes can be generated at once");
+  if (count > 2) {
+    throw new Error("Maximum 2 quizzes can be generated at once to protect API quota");
   }
   
   const quizzes: GeneratedQuiz[] = [];
@@ -203,7 +248,7 @@ export async function generateMultipleQuizzes(
     quizzes.push(quiz);
     
     if (i < count - 1) {
-      await new Promise(resolve => setTimeout(resolve, 5000));
+      await new Promise(resolve => setTimeout(resolve, 30000));
     }
   }
   
