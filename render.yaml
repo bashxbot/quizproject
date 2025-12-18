@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: coding-quiz-generator
+    env: node
+    plan: free
+    
+    # Build command - installs dependencies and builds frontend + backend
+    buildCommand: npm install && npm run build
+    
+    # Start command - runs the production server
+    startCommand: npm start
+    
+    # Environment variables
+    envVars:
+      - key: NODE_ENV
+        value: production
+      
+      - key: GEMINI_API_KEY
+        sync: false  # Set this manually in Render dashboard
+    
+    # Health check endpoint
+    healthCheckPath: /api/generate-quiz
+    
+    # Port configuration
+    port: 5000
+    
+    # Auto-deploy on git push
+    autoDeploy: true
