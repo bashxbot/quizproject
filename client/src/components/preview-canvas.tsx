@@ -114,7 +114,7 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
         </div>
 
         <div className={`absolute inset-0 flex flex-col ${padding}`}>
-          <div className="mb-8 text-center" style={{ ...neonStyles }}>
+          <div className="mb-12 text-center" style={{ ...neonStyles }}>
             <h2
               className="font-extrabold tracking-tight"
               style={{
@@ -131,7 +131,7 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
           </div>
 
           <div
-            className="mb-6 flex-shrink-0 rounded-lg border-l-4 px-5 py-4"
+            className="mb-8 flex-shrink-0 rounded-lg border-l-4 px-5 py-4"
             style={{
               background: template.codeBackground,
               borderLeftColor: template.codeBorder,
@@ -172,7 +172,7 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
             </SyntaxHighlighter>
           </div>
 
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             {options.map((option) => (
               <div
                 key={option.id}
