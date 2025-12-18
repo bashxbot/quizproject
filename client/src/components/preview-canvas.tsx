@@ -113,7 +113,7 @@ export const PreviewCanvas = forwardRef<HTMLDivElement, PreviewCanvasProps>(
           />
         </div>
 
-        <div className={`absolute inset-0 flex flex-col ${padding}`}>
+        <div className={`absolute inset-0 flex flex-col ${padding} pt-12`}>
           <div className="mb-12 text-center" style={{ ...neonStyles }}>
             <h2
               className="font-extrabold tracking-tight"
