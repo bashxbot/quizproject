@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { generateQuiz, generateMultipleQuizzes } from "./gemini";
+import { postToInstagram } from "./instagram";
 import { z } from "zod";
 import { spawn } from "child_process";
 import * as fs from "fs";
@@ -132,6 +133,45 @@ export async function registerRoutes(
       }
       
       return res.status(500).json({ error: "Failed to generate quiz" });
+    }
+  });
+
+  app.post("/api/post-instagram", async (req, res) => {
+    try {
+      const schema = z.object({
+        imageUrl: z.string().url(),
+        caption: z.string().min(1),
+      });
+      
+      const parsed = schema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid request" });
+      }
+
+      const businessAccountId = process.env.INSTAGRAM_BUSINESS_ACCOUNT_ID;
+      if (!businessAccountId) {
+        return res.status(500).json({ error: "Instagram Business Account ID not configured" });
+      }
+
+      const { imageUrl, caption } = parsed.data;
+      
+      let currentProgress = 0;
+      const progressCallback = (progress: number) => {
+        currentProgress = progress;
+        console.log(`Instagram posting progress: ${progress}%`);
+      };
+      
+      const result = await postToInstagram({ imageUrl, caption, businessAccountId }, progressCallback);
+      
+      return res.json({ success: true, postId: result.postId, progress: result.progress });
+    } catch (error) {
+      console.error("Instagram posting error:", error);
+      
+      if (error instanceof Error) {
+        return res.status(500).json({ error: error.message });
+      }
+      
+      return res.status(500).json({ error: "Failed to post to Instagram" });
     }
   });
 

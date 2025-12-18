@@ -22,9 +22,10 @@ interface EditorPanelProps {
   isExportingVideo: boolean;
   onPostInstagram: () => void;
   isPostingInstagram: boolean;
+  postingProgress?: number;
 }
 
-export function EditorPanel({ onExport, isExporting, onExportVideo, isExportingVideo, onPostInstagram, isPostingInstagram }: EditorPanelProps) {
+export function EditorPanel({ onExport, isExporting, onExportVideo, isExportingVideo, onPostInstagram, isPostingInstagram, postingProgress = 0 }: EditorPanelProps) {
   const {
     title,
     setTitle,
@@ -82,6 +83,7 @@ export function EditorPanel({ onExport, isExporting, onExportVideo, isExportingV
         onExport={onExport}
         isExporting={isExporting}
         onExportVideo={onExportVideo}
+        postingProgress={postingProgress}
         isExportingVideo={isExportingVideo}
         onPostInstagram={onPostInstagram}
         isPostingInstagram={isPostingInstagram}
@@ -294,6 +296,7 @@ interface ExportCardProps {
   isExportingVideo: boolean;
   onPostInstagram: () => void;
   isPostingInstagram: boolean;
+  postingProgress?: number;
 }
 
 function ExportCard({
@@ -307,6 +310,7 @@ function ExportCard({
   isExportingVideo,
   onPostInstagram,
   isPostingInstagram,
+  postingProgress = 0,
 }: ExportCardProps) {
   return (
     <Card className="border-border/50 bg-card/50 backdrop-blur-sm">
@@ -404,30 +408,47 @@ function ExportCard({
             )}
           </Button>
 
-          <Button
-            onClick={onPostInstagram}
-            disabled={isExporting || isExportingVideo || isPostingInstagram}
-            variant="outline"
-            className="w-full gap-2 border-pink-500/50 text-pink-600 hover:bg-pink-500/10 hover:text-pink-500"
-            size="lg"
-            data-testid="button-post-instagram"
-          >
-            {isPostingInstagram ? (
-              <>
+          <div className="space-y-2">
+            <Button
+              onClick={onPostInstagram}
+              disabled={isExporting || isExportingVideo || isPostingInstagram}
+              variant="outline"
+              className="w-full gap-2 border-pink-500/50 text-pink-600 hover:bg-pink-500/10 hover:text-pink-500"
+              size="lg"
+              data-testid="button-post-instagram"
+            >
+              {isPostingInstagram ? (
+                <>
+                  <motion.div
+                    className="h-4 w-4 rounded-full border-2 border-pink-500/30 border-t-pink-500"
+                    animate={{ rotate: 360 }}
+                    transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+                  />
+                  Posting to Instagram... {postingProgress > 0 && `${Math.round(postingProgress)}%`}
+                </>
+              ) : (
+                <>
+                  <SiInstagram className="h-4 w-4" />
+                  Post to Instagram
+                </>
+              )}
+            </Button>
+            {isPostingInstagram && postingProgress > 0 && (
+              <motion.div
+                className="h-1 bg-pink-500/20 rounded-full overflow-hidden"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+              >
                 <motion.div
-                  className="h-4 w-4 rounded-full border-2 border-pink-500/30 border-t-pink-500"
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+                  className="h-full bg-gradient-to-r from-pink-500 to-pink-400"
+                  initial={{ width: '0%' }}
+                  animate={{ width: `${postingProgress}%` }}
+                  transition={{ duration: 0.3 }}
                 />
-                Posting to Instagram...
-              </>
-            ) : (
-              <>
-                <SiInstagram className="h-4 w-4" />
-                Post to Instagram
-              </>
+              </motion.div>
             )}
-          </Button>
+          </div>
         </div>
       </CardContent>
     </Card>

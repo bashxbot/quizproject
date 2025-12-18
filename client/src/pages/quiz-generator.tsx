@@ -14,7 +14,7 @@ export default function QuizGenerator() {
   const previewRef = useRef<HTMLDivElement>(null);
   const exportImage = useExportImage(previewRef);
   const { exportVideo, isExportingVideo } = useExportVideo(previewRef);
-  const { postToInstagram, isPostingInstagram } = usePostToInstagram(previewRef);
+  const { postToInstagram, isPostingInstagram, postingProgress, setPostingProgress } = usePostToInstagram(previewRef);
   const isExporting = useQuizStore((state) => state.isGenerating);
   const [mobileTab, setMobileTab] = useState<MobileTab>('edit');
   const { toast } = useToast();
@@ -48,6 +48,7 @@ export default function QuizGenerator() {
             isExportingVideo={isExportingVideo}
             onPostInstagram={handlePostInstagram}
             isPostingInstagram={isPostingInstagram}
+            postingProgress={postingProgress}
           />
         </div>
 
@@ -89,6 +90,7 @@ export default function QuizGenerator() {
                   isExportingVideo={isExportingVideo}
                   onPostInstagram={handlePostInstagram}
                   isPostingInstagram={isPostingInstagram}
+                  postingProgress={postingProgress}
                 />
               </motion.div>
             ) : (

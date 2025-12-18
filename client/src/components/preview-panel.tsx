@@ -391,6 +391,7 @@ export function useExportVideo(previewRef: React.RefObject<HTMLDivElement>) {
 export function usePostToInstagram(previewRef: React.RefObject<HTMLDivElement>) {
   const { aspectRatio, selectedTemplate, selectedLanguage } = useQuizStore();
   const [isPostingInstagram, setIsPostingInstagram] = useState(false);
+  const [postingProgress, setPostingProgress] = useState(0);
 
   const postToInstagram = useCallback(async () => {
     if (!previewRef.current) return;
@@ -477,10 +478,12 @@ export function usePostToInstagram(previewRef: React.RefObject<HTMLDivElement>) 
       await navigator.clipboard.writeText(caption);
       console.log('Caption copied to clipboard... success');
       
+      setPostingProgress(100);
       return { 
         success: true, 
         caption,
-        message: 'Video downloaded and caption copied to clipboard! Open Instagram and post manually.'
+        message: 'Video downloaded and caption copied to clipboard! Open Instagram and post manually.',
+        progress: 100
       };
 
     } catch (error) {
@@ -494,5 +497,5 @@ export function usePostToInstagram(previewRef: React.RefObject<HTMLDivElement>) 
     }
   }, [previewRef, aspectRatio, selectedTemplate, selectedLanguage]);
 
-  return { postToInstagram, isPostingInstagram };
+  return { postToInstagram, isPostingInstagram, postingProgress, setPostingProgress };
 }
