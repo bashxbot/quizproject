@@ -44,10 +44,14 @@ export default function QuizGenerator() {
       }
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : 'Failed to post to Instagram';
+      const isNotConfigured = errorMsg.includes('not configured');
+      
       toast({
-        title: 'Instagram Posting Failed',
-        description: errorMsg,
-        variant: 'destructive',
+        title: isNotConfigured ? 'Instagram Posting Not Set Up' : 'Instagram Posting Failed',
+        description: isNotConfigured 
+          ? 'Get your Instagram Business Account ID and we can set up automatic posting.' 
+          : errorMsg,
+        variant: isNotConfigured ? 'default' : 'destructive',
       });
     }
   };

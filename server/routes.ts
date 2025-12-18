@@ -150,7 +150,10 @@ export async function registerRoutes(
 
       const businessAccountId = process.env.INSTAGRAM_BUSINESS_ACCOUNT_ID;
       if (!businessAccountId) {
-        return res.status(500).json({ error: "Instagram Business Account ID not configured" });
+        return res.status(503).json({ 
+          error: "Instagram posting not configured yet. Please set up your Instagram Business Account ID to enable automatic posting.",
+          notConfigured: true
+        });
       }
 
       const { imageUrl, caption } = parsed.data;

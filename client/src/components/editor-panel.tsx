@@ -416,6 +416,7 @@ function ExportCard({
               className="w-full gap-2 border-pink-500/50 text-pink-600 hover:bg-pink-500/10 hover:text-pink-500"
               size="lg"
               data-testid="button-post-instagram"
+              title="Instagram posting requires Business Account ID configuration"
             >
               {isPostingInstagram ? (
                 <>
